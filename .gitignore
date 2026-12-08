@@ -1,0 +1,48 @@
+# Solo se publica la aplicación: index.html + assets/catalogo/
+# Respaldos y versiones anteriores
+_backup_index_*.html
+index.html.bak
+index.html.bak2
+index.html.pre-c11-c15-backup
+index.html.backup-antes-supabase
+ISANVI_FINAL_CORREGIDO.html
+isanvi-v6-*.html
+
+# Fuente original del catálogo (no la usa la aplicación)
+_catalogo_fuente/
+
+# Base de datos, auditorías y documentación interna
+*.sql
+*.md
+*.txt
+*.doc
+
+# Scripts auxiliares y archivos temporales de trabajo
+check-auth.js
+create_definitive.js
+create_definitive.py
+final-check.cjs
+final-check.js
+fix-config.js
+install_supabase_real.mjs
+repair-sql.js
+simple-replace.js
+update-config.js
+validate.cjs
+verify-config.js
+verify-tables.js
+test_write.txt
+testfile.txt
+*.png
+
+# Entornos y credenciales
+.env
+.env.*
+.vercel
+node_modules/
+
+# Carpetas de trabajo internas
+_auditoria/
+_backup_auditoria_*/
+_backup_sql_*/
+sqlcheck_tmp/

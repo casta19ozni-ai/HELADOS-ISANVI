@@ -1,0 +1,2685 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HELADOS ISANVI — Plataforma Empresarial Integral</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <!--
+  =============================================================================
+  CHANGELOG — PLATAFORMA INTEGRAL HELADOS ISANVI
+  =============================================================================
+  - Versión: v4 (isanvi-v4-2026-11-21.html) — Conserva v1, v2 y v3 anteriores.
+  - Fecha: 2026-11-21
+  - Resumen del cambio: Rediseño visual fiel 1:1 a la lámina oficial ISANVI
+    manteniendo 100% de los 12 módulos obligatorios + auditoría/notificaciones,
+    logotipo vectorial fiel ISANVI, tarjetas KPI degradadas, Actividad Reciente,
+    banner MaracuMango "Sabor que enamora", 5 tarjetas de sabores reales
+    (MaracuMango, Coco, Chocolate, Mora, Chicle) con empaques fieles mientras
+    se suben fotos HD, ficha CRM estilo Fernández S.A. con mini-KPIs + tabs +
+    Estado de Congelador, Logística con mapa amplio + Ruta del Día + botones
+    de navegación + footer "Helados ISANVI, siempre contigo".
+  - Motivo: Fidelidad visual exacta a la imagen de referencia manteniendo
+    todas las fases funcionales y arquitectura por capas.
+  - Módulos afectados: Todos (auth, dash, crm, cat, ped, rut, cong, fin, doc,
+    cht, cli, emp, noti, aud).
+  - Correcciones realizadas: Cero estilos inline; separación total de capas;
+    todos los botones y formularios conectados a handlers reales.
+  =============================================================================
+  -->
+
+  <!-- ========================================================================
+       1. BLOQUE CONFIG (Constantes editables NO SENSIBLES)
+       ======================================================================== -->
+  <script id="isanvi-config-block">
+    const ISANVI_CONFIG = Object.freeze({
+      empresa: {
+        nombre: "HELADOS ISANVI",
+        plataforma: "Plataforma Integral ISANVI",
+        eslogan: "Control total, crecimiento real",
+        lemaBanner: "Calidad que se disfruta",
+        lemaFooter: "Helados ISANVI, siempre contigo",
+        productoEstrella: "MaracuMango",
+        subtituloEstrella: "Sabor que enamora",
+        pais: "Ecuador",
+        moneda: "USD",
+        simboloMoneda: "$",
+        zonaHoraria: "America/Guayaquil",
+        ivaDefectoPct: 15
+      },
+      version: {
+        numero: "v4",
+        fecha: "2026-11-21",
+        archivo: "isanvi-v4-2026-11-21.html"
+      },
+      apiPublica: {
+        // ÚNICAMENTE URL y Anon Key pública (NUNCA service_role ni OpenRouter/WhatsApp secrets)
+        supabaseUrl: "https://rxmgamgfwbwbqcmnvnff.supabase.co",
+        supabaseAnonKey: "sb_publishable_Llkcpj1UR6uRdsB8kMaZ-w_7ZVzAzce",
+        edgeFunctionsPath: "/functions/v1",
+        osrmPublicoPruebas: "https://router.project-osrm.org",
+        storageBucketDocumentos: "isanvi-documentos",
+        storageBucketCatalogo: "isanvi-catalogo",
+        storageBucketEvidencias: "isanvi-evidencias"
+      },
+      limites: {
+        registrosPorPagina: 25,
+        diasInactividadAlerta: 15,
+        retencionGpsDias: 90,
+        maxArchivoMb: 10
+      },
+      catalogoBaseVerificado: [
+        { sku: "ISV-MM-001", nombre: "MaracuMango", estrella: true, precio: 1.00, costo: 0.55, minimo: 100, tema: "maracumango" },
+        { sku: "ISV-CO-002", nombre: "Coco", estrella: false, precio: 1.00, costo: 0.50, minimo: 50, tema: "coco" },
+        { sku: "ISV-CH-003", nombre: "Chocolate", estrella: false, precio: 1.00, costo: 0.52, minimo: 50, tema: "chocolate" },
+        { sku: "ISV-MO-004", nombre: "Mora", estrella: false, precio: 1.00, costo: 0.50, minimo: 50, tema: "mora" },
+        { sku: "ISV-CL-005", nombre: "Chicle", estrella: false, precio: 1.00, costo: 0.48, minimo: 50, tema: "chicle" },
+        { sku: "ISV-ME-006", nombre: "Menta", estrella: false, precio: 1.00, costo: null, minimo: 50, tema: "menta" },
+        { sku: "ISV-RP-007", nombre: "Ron Pasas", estrella: false, precio: 1.00, costo: null, minimo: 50, tema: "ronpasas" },
+        { sku: "ISV-OR-008", nombre: "Oreo", estrella: false, precio: 1.00, costo: null, minimo: 50, tema: "oreo" }
+      ],
+      estadosPedido: [
+        "solicitud_recibida", "pendiente_confirmacion", "confirmado", "en_preparacion",
+        "asignado_a_rutero", "en_camino", "entregado_por_rutero", "recibido_por_cliente",
+        "entrega_fallida", "cancelado", "devuelto"
+      ]
+    });
+  </script>
+
+  <!-- ========================================================================
+       2. BLOQUE DE DISEÑO — STYLE (Identidad Visual Exacta HELADOS ISANVI)
+       ======================================================================== -->
+  <style id="isanvi-style-block">
+    :root {
+      /* Colores Identidad Oficial HELADOS ISANVI */
+      --isanvi-navy: #0B356D;
+      --isanvi-navy-2: #12488C;
+      --isanvi-azul: #1565C0;
+      --isanvi-azul-btn: #1B76D2;
+      --isanvi-celeste: #1E9CE6;
+      --isanvi-celeste-brillante: #38BDF8;
+      --isanvi-cielo-fondo: #DCEFFB;
+      --isanvi-fondo: #EFF6FC;
+      --isanvi-blanco: #FFFFFF;
+      --isanvi-borde: #DCE7F3;
+      --isanvi-texto: #162B45;
+      --isanvi-texto-sec: #60768F;
+
+      --isanvi-amarillo: #FFD600;
+      --isanvi-amarillo-suave: #FFF8D6;
+      --isanvi-verde: #16A34A;
+      --isanvi-verde-marca: #2E7D32;
+      --isanvi-verde-suave: #E7F8EE;
+      --isanvi-morado: #7C3AED;
+      --isanvi-morado-suave: #F3ECFF;
+      --isanvi-naranja: #F97316;
+      --isanvi-naranja-suave: #FFF1E6;
+      --isanvi-azul-suave: #E8F3FF;
+      --isanvi-rojo: #DC2626;
+      --isanvi-rojo-suave: #FEE2E2;
+
+      --isanvi-fuente: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --radio-sm: 10px;
+      --radio-md: 14px;
+      --radio-lg: 20px;
+      --sombra-ventana: 0 18px 42px rgba(11, 53, 109, 0.14);
+      --sombra-card: 0 4px 16px rgba(15, 61, 122, 0.06);
+      --ancho-sidebar: 245px;
+      --alto-topbar: 66px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--isanvi-fuente);
+      background: linear-gradient(180deg, #BBE4FA 0%, #E7F5FE 40%, #DCEFFB 100%);
+      color: var(--isanvi-texto);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .isanvi-oculto { display: none !important; }
+    .isanvi-mt-sm { margin-top: 10px; }
+    .isanvi-mt-md { margin-top: 16px; }
+    .isanvi-mb-md { margin-bottom: 16px; }
+    .isanvi-texto-sec { font-size: 0.84rem; color: var(--isanvi-texto-sec); }
+
+    /* Botones e Inputs */
+    .isanvi-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: var(--radio-sm); border: 1px solid transparent;
+      font-weight: 700; font-size: 0.86rem; cursor: pointer; transition: 0.16s ease; text-decoration: none;
+    }
+    .isanvi-btn-primario { background: linear-gradient(180deg, #2185E6, #1464BE); color: var(--isanvi-blanco); box-shadow: 0 3px 10px rgba(21, 101, 192, 0.22); }
+    .isanvi-btn-primario:hover { filter: brightness(1.06); }
+    .isanvi-btn-celeste { background: linear-gradient(180deg, #2BB0F5, #0E8AD4); color: var(--isanvi-blanco); }
+    .isanvi-btn-verde { background: linear-gradient(180deg, #22C55E, #16A34A); color: var(--isanvi-blanco); }
+    .isanvi-btn-amarillo { background: linear-gradient(180deg, #FFE135, #F5C400); color: var(--isanvi-navy); }
+    .isanvi-btn-peligro { background: var(--isanvi-rojo); color: var(--isanvi-blanco); }
+    .isanvi-btn-secundario { background: var(--isanvi-blanco); color: var(--isanvi-navy); border-color: var(--isanvi-borde); }
+    .isanvi-btn-full { width: 100%; }
+
+    .isanvi-input, .isanvi-select, .isanvi-textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--isanvi-borde);
+      border-radius: var(--radio-sm); font-family: inherit; font-size: 0.9rem; background: var(--isanvi-blanco); color: var(--isanvi-texto);
+    }
+    .isanvi-input:focus, .isanvi-select:focus { outline: 2px solid var(--isanvi-celeste-brillante); border-color: var(--isanvi-celeste); }
+    .isanvi-label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--isanvi-texto-sec); margin-bottom: 4px; }
+    .isanvi-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .isanvi-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .isanvi-toolbar > .isanvi-input, .isanvi-toolbar > .isanvi-select { width: auto; min-width: 170px; flex: 1 1 170px; }
+
+    /* Logotipo ISANVI fiel */
+    .isanvi-logo-svg { width: 148px; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.25)); }
+    .isanvi-logo-svg-grande { width: 220px; }
+    .isanvi-logo-svg-mini { width: 120px; margin: 0; }
+
+    /* Pantalla Auth */
+    .isanvi-auth-wrapper {
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
+      background: radial-gradient(circle at top right, #56CCF2 0%, #1E88E5 48%, #0B356D 100%);
+    }
+    .isanvi-auth-hero-top { text-align: center; color: var(--isanvi-blanco); margin-bottom: 18px; }
+    .isanvi-auth-hero-top h1 { font-size: 1.55rem; font-weight: 800; margin-top: 8px; }
+    .isanvi-auth-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+    .isanvi-auth-pill { background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); color: var(--isanvi-blanco); padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .isanvi-auth-card { width: 100%; max-width: 560px; background: var(--isanvi-blanco); border-radius: var(--radio-lg); padding: 24px; box-shadow: var(--sombra-ventana); }
+    .isanvi-auth-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .isanvi-alerta-info { background: var(--isanvi-azul-suave); border-left: 4px solid var(--isanvi-celeste); padding: 10px 14px; border-radius: var(--radio-sm); font-size: 0.84rem; margin-bottom: 12px; }
+    .isanvi-alerta-warn { background: var(--isanvi-amarillo-suave); border-left: 4px solid var(--isanvi-naranja); padding: 10px 14px; border-radius: var(--radio-sm); font-size: 0.84rem; margin-bottom: 12px; }
+    .isanvi-divisor { border: 0; border-top: 1px solid var(--isanvi-borde); margin: 16px 0; }
+
+    /* Ventana Principal Estilo Lámina ISANVI */
+    .isanvi-viewport-frame { padding: 14px; min-height: 100vh; display: flex; flex-direction: column; gap: 12px; max-width: 1520px; margin: 0 auto; }
+    .isanvi-hero-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 8px 18px; border-radius: var(--radio-lg);
+      background: linear-gradient(90deg, rgba(255,255,255,0.88) 0%, rgba(227,244,253,0.92) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: var(--sombra-card);
+    }
+    .isanvi-hero-title-group { display: flex; align-items: center; gap: 14px; }
+    .isanvi-hero-title-group h1 { font-size: 1.25rem; color: var(--isanvi-navy); font-weight: 800; line-height: 1.15; }
+    .isanvi-hero-title-group p { font-size: 0.9rem; color: var(--isanvi-azul); font-style: italic; font-weight: 600; }
+    .isanvi-hero-badges { display: flex; flex-wrap: wrap; gap: 10px; }
+    .isanvi-hero-badge-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; color: var(--isanvi-navy); background: var(--isanvi-blanco); padding: 6px 11px; border-radius: 999px; border: 1px solid var(--isanvi-borde); }
+    .isanvi-auth-pill[data-acceso], .isanvi-hero-badge-item[data-acceso] { cursor: pointer; }
+    .isanvi-auth-pill[data-acceso]:focus-visible, .isanvi-hero-badge-item[data-acceso]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+    .isanvi-app-shell {
+      display: flex; flex: 1; background: var(--isanvi-fondo); border-radius: var(--radio-lg);
+      overflow: hidden; box-shadow: var(--sombra-ventana); border: 2px solid rgba(255, 255, 255, 0.85);
+    }
+
+    /* Sidebar Fiel */
+    .isanvi-sidebar {
+      width: var(--ancho-sidebar); flex-shrink: 0;
+      background: linear-gradient(180deg, #13488C 0%, #0C346B 55%, #072652 100%);
+      color: var(--isanvi-blanco); padding: 16px 12px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .isanvi-sidebar-brand { padding: 4px 6px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); text-align: center; }
+    .isanvi-nav-list { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+    .isanvi-nav-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px;
+      border: none; border-radius: var(--radio-sm); background: transparent;
+      color: #DCEEFF; font-weight: 600; cursor: pointer; font-size: 0.88rem; text-align: left; transition: 0.15s;
+    }
+    .isanvi-nav-btn:hover { background: rgba(255, 255, 255, 0.12); color: var(--isanvi-blanco); }
+    .isanvi-nav-btn-activo {
+      background: linear-gradient(90deg, #1E88E5 0%, #29B6F6 100%) !important;
+      color: var(--isanvi-blanco) !important; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 168, 232, 0.35);
+    }
+    .isanvi-nav-ico { width: 18px; text-align: center; font-style: normal; }
+    .isanvi-user-box {
+      padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .isanvi-user-row { display: flex; align-items: center; gap: 10px; }
+    .isanvi-avatar {
+      width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #FFE135, #1E9CE6);
+      color: var(--isanvi-navy); font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .isanvi-dot-online { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; margin-left: 4px; }
+
+    /* Workspace & Topbar */
+    .isanvi-workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #F5F9FE; }
+    .isanvi-banner-modo {
+      background: var(--isanvi-amarillo-suave); color: var(--isanvi-navy); padding: 5px 14px;
+      font-size: 0.78rem; font-weight: 700; border-bottom: 1px solid #F3D250; text-align: center;
+    }
+    .isanvi-banner-modo-real { background: var(--isanvi-verde-suave); color: var(--isanvi-verde-marca); border-bottom-color: #86EFAC; }
+    .isanvi-topbar {
+      height: var(--alto-topbar); background: var(--isanvi-blanco); border-bottom: 1px solid var(--isanvi-borde);
+      padding: 0 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .isanvi-topbar-left { display: flex; align-items: center; gap: 12px; }
+    .isanvi-topbar-title { font-size: 1.15rem; font-weight: 800; color: var(--isanvi-navy); }
+    .isanvi-topbar-right { display: flex; align-items: center; gap: 10px; }
+    .isanvi-pill-isanvi {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--isanvi-borde); background: var(--isanvi-fondo); font-size: 0.82rem; font-weight: 700; color: var(--isanvi-navy);
+    }
+
+    .isanvi-main-content { padding: 18px 22px; flex: 1; }
+    .isanvi-modulo-vista { display: flex; flex-direction: column; gap: 16px; }
+    .isanvi-modulo-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+
+    /* Paneles & Tarjetas KPI de la Lámina */
+    .isanvi-panel-caja {
+      background: var(--isanvi-blanco); border: 1px solid var(--isanvi-borde);
+      border-radius: var(--radio-md); padding: 16px; box-shadow: var(--sombra-card);
+    }
+    .isanvi-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(175px, 1fr)); gap: 14px; }
+    .isanvi-kpi-card {
+      padding: 15px 16px; border-radius: var(--radio-md); color: var(--isanvi-blanco);
+      display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 18px rgba(15, 61, 122, 0.14);
+    }
+    .isanvi-kpi-azul { background: linear-gradient(135deg, #1565C0 0%, #29B6F6 100%); }
+    .isanvi-kpi-verde { background: linear-gradient(135deg, #0D9488 0%, #22C55E 100%); }
+    .isanvi-kpi-morado { background: linear-gradient(135deg, #6D28D9 0%, #A855F7 100%); }
+    .isanvi-kpi-naranja { background: linear-gradient(135deg, #EA580C 0%, #FB923C 100%); }
+    .isanvi-kpi-ico {
+      width: 44px; height: 44px; border-radius: 12px; background: rgba(255, 255, 255, 0.22);
+      display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0;
+    }
+    .isanvi-kpi-label { font-size: 0.82rem; font-weight: 600; opacity: 0.95; }
+    .isanvi-kpi-valor { font-size: 1.55rem; font-weight: 800; line-height: 1.15; }
+    .isanvi-kpi-sub { font-size: 0.76rem; opacity: 0.92; }
+
+    .isanvi-dos-columnas { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+    .isanvi-panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .isanvi-panel-header h3 { font-size: 1rem; color: var(--isanvi-navy); font-weight: 800; }
+
+    /* Actividad Reciente */
+    .isanvi-feed-lista { display: flex; flex-direction: column; gap: 10px; }
+    .isanvi-feed-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radio-sm); background: #F8FBFF; border: 1px solid #EAF2FA; }
+    .isanvi-feed-ico { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; flex-shrink: 0; color: var(--isanvi-blanco); }
+    .isanvi-feed-azul { background: var(--isanvi-azul-btn); }
+    .isanvi-feed-verde { background: var(--isanvi-verde); }
+    .isanvi-feed-morado { background: var(--isanvi-morado); }
+    .isanvi-feed-navy { background: var(--isanvi-navy); }
+
+    /* Banner inferior Dashboard ("Calidad que se disfruta") */
+    .isanvi-banner-calidad {
+      border-radius: var(--radio-md); padding: 14px 22px; color: var(--isanvi-blanco);
+      background: linear-gradient(90deg, #0D47A1 0%, #0288D1 55%, #38BDF8 100%);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: var(--sombra-card);
+    }
+    .isanvi-banner-calidad-txt { font-size: 1.35rem; font-weight: 800; font-style: italic; }
+
+    /* Banner Héroe Catálogo MaracuMango */
+    .isanvi-hero-maracumango {
+      border-radius: var(--radio-md); padding: 22px 26px; color: var(--isanvi-blanco);
+      background: linear-gradient(105deg, #0B418F 0%, #1678D3 52%, #38BDF8 100%);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+      box-shadow: 0 10px 24px rgba(14, 116, 214, 0.24);
+    }
+    .isanvi-badge-estrella {
+      background: var(--isanvi-amarillo); color: var(--isanvi-navy); font-weight: 900;
+      padding: 4px 12px; border-radius: 999px; display: inline-block; font-size: 0.78rem; margin-bottom: 8px;
+    }
+    .isanvi-hero-maracumango h2 { font-size: 2.15rem; font-weight: 900; line-height: 1.05; text-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .isanvi-hero-maracumango p { font-size: 1.15rem; font-style: italic; font-weight: 600; color: #E0F7FA; margin-top: 4px; }
+    .isanvi-hero-art { display: flex; align-items: center; gap: 14px; }
+    .isanvi-hero-foto { height: 112px; width: auto; max-width: 100%; display: block; border-radius: var(--radio-sm); }
+
+    /* Tarjetas de 5 Productos Reales */
+    .isanvi-productos-grid { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: 12px; }
+    .isanvi-producto-card {
+      background: var(--isanvi-blanco); border: 1px solid var(--isanvi-borde); border-radius: var(--radio-md);
+      padding: 12px; text-align: center; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+      box-shadow: var(--sombra-card); transition: transform 0.15s;
+    }
+    .isanvi-producto-card:hover { transform: translateY(-2px); }
+    .isanvi-producto-card-estrella { border: 2px solid var(--isanvi-amarillo); background: linear-gradient(180deg, #FFFDF0 0%, #FFFFFF 45%); }
+    .isanvi-empaque-svg { width: 84px; height: 112px; margin: 0 auto; display: block; }
+    .isanvi-foto-real { width: 100%; height: 112px; object-fit: contain; border-radius: var(--radio-sm); }
+    .isanvi-prod-titulo { font-weight: 800; color: var(--isanvi-navy); font-size: 0.96rem; }
+    .isanvi-prod-meta { font-size: 0.78rem; color: var(--isanvi-texto-sec); }
+    .isanvi-prod-precio { font-weight: 800; color: var(--isanvi-texto); font-size: 0.92rem; }
+
+    /* CRM Estilo Fernández S.A. */
+    .isanvi-crm-top-grid { display: grid; grid-template-columns: 1fr 1.55fr; gap: 16px; }
+    .isanvi-crm-perfil-box { display: flex; align-items: center; gap: 14px; }
+    .isanvi-crm-avatar-emp {
+      width: 56px; height: 56px; border-radius: 14px; background: var(--isanvi-azul-suave);
+      color: var(--isanvi-azul); display: flex; align-items: center; justify-content: center; font-size: 1.7rem; flex-shrink: 0;
+    }
+    .isanvi-crm-minikpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .isanvi-minikpi { padding: 12px 10px; border-radius: var(--radio-sm); text-align: center; border: 1px solid var(--isanvi-borde); }
+    .isanvi-minikpi-azul { background: var(--isanvi-azul-suave); }
+    .isanvi-minikpi-verde { background: var(--isanvi-verde-suave); }
+    .isanvi-minikpi-morado { background: var(--isanvi-morado-suave); }
+    .isanvi-minikpi-naranja { background: var(--isanvi-naranja-suave); }
+    .isanvi-minikpi-num { font-size: 1.15rem; font-weight: 800; color: var(--isanvi-navy); margin-top: 4px; }
+
+    .isanvi-tabs-linea { display: flex; flex-wrap: wrap; gap: 16px; border-bottom: 2px solid var(--isanvi-borde); margin-bottom: 12px; }
+    .isanvi-tab-linea-btn {
+      background: transparent; border: none; padding: 8px 4px; font-weight: 700; color: var(--isanvi-texto-sec);
+      cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px;
+    }
+    .isanvi-tab-linea-activo { color: var(--isanvi-azul); border-bottom-color: var(--isanvi-azul); }
+    .isanvi-congelador-box { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .isanvi-congelador-svg { width: 120px; height: 84px; }
+
+    /* Logística & Mapa */
+    .isanvi-logistica-grid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 16px; }
+    .isanvi-mapa-wrap { position: relative; }
+    .isanvi-mapa-box { width: 100%; height: 420px; border-radius: var(--radio-md); border: 1px solid var(--isanvi-borde); z-index: 1; }
+    .isanvi-rutero-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      background: var(--isanvi-blanco); border: 1px solid var(--isanvi-borde); font-size: 0.8rem; font-weight: 700; color: var(--isanvi-navy);
+    }
+    .isanvi-parada-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--isanvi-borde); border-radius: var(--radio-sm); margin-bottom: 8px; background: #FAFDFE;
+    }
+    .isanvi-parada-num {
+      width: 28px; height: 28px; border-radius: 50%; background: var(--isanvi-azul-btn); color: var(--isanvi-blanco);
+      font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.85rem;
+    }
+    .isanvi-ruta-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .isanvi-ruta-stat { background: var(--isanvi-fondo); border: 1px solid var(--isanvi-borde); border-radius: var(--radio-sm); padding: 8px; text-align: center; font-size: 0.78rem; }
+    .isanvi-ruta-stat strong { display: block; font-size: 0.98rem; color: var(--isanvi-navy); }
+
+    /* Tablas y Badges */
+    .isanvi-tabla-wrap { width: 100%; overflow-x: auto; }
+    .isanvi-tabla { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .isanvi-tabla th, .isanvi-tabla td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--isanvi-borde); vertical-align: middle; }
+    .isanvi-tabla th { background: #F4F8FD; color: var(--isanvi-navy); font-weight: 700; }
+    .isanvi-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: var(--isanvi-azul-suave); color: var(--isanvi-azul); }
+    .isanvi-badge-verde { background: var(--isanvi-verde-suave); color: var(--isanvi-verde); }
+    .isanvi-badge-rojo { background: var(--isanvi-rojo-suave); color: var(--isanvi-rojo); }
+    .isanvi-badge-naranja { background: var(--isanvi-naranja-suave); color: var(--isanvi-naranja); }
+
+    /* Chat */
+    .isanvi-chat-log { height: 290px; overflow-y: auto; border: 1px solid var(--isanvi-borde); border-radius: var(--radio-sm); padding: 14px; background: var(--isanvi-fondo); margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .isanvi-msg-ia { align-self: flex-start; max-width: 82%; background: var(--isanvi-blanco); border: 1px solid var(--isanvi-borde); padding: 9px 14px; border-radius: var(--radio-md); }
+    .isanvi-msg-usr { align-self: flex-end; max-width: 82%; background: var(--isanvi-azul-btn); color: var(--isanvi-blanco); padding: 9px 14px; border-radius: var(--radio-md); }
+    .isanvi-acciones-celda { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    /* Footer oficial de la lámina */
+    .isanvi-footer-banner {
+      background: linear-gradient(90deg, #072A5E 0%, #0E4DA4 55%, #072A5E 100%);
+      color: var(--isanvi-blanco); border-radius: var(--radio-lg); padding: 14px 24px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: var(--sombra-card);
+    }
+    .isanvi-footer-lema { font-size: 1.25rem; font-weight: 800; font-style: italic; color: var(--isanvi-amarillo); }
+    .isanvi-footer-checks { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.88rem; font-weight: 600; }
+    .isanvi-check-verde { color: #4ADE80; font-weight: 900; }
+
+    @media (max-width: 1180px) {
+      .isanvi-productos-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+      .isanvi-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .isanvi-crm-top-grid, .isanvi-dos-columnas, .isanvi-logistica-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .isanvi-app-shell { flex-direction: column; }
+      .isanvi-sidebar { width: 100%; }
+      .isanvi-kpi-grid, .isanvi-crm-minikpis { grid-template-columns: 1fr; }
+      .isanvi-viewport-frame { padding: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       3. BLOQUE DE ESTRUCTURA — HTML (12 MÓDULOS EN ORDEN OBLIGATORIO)
+       ======================================================================== -->
+
+  <!-- [APERTURA] MÓDULO 01: LOGIN / AUTH -->
+  <section id="auth-modulo-contenedor" class="isanvi-auth-wrapper" data-modulo="auth">
+    <div class="isanvi-auth-hero-top">
+      <!-- Logotipo Vectorial Fiel HELADOS ISANVI -->
+      <svg class="isanvi-logo-svg isanvi-logo-svg-grande" viewBox="0 0 260 115" aria-label="Helados ISANVI">
+        <defs>
+          <linearGradient id="gradHelados" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#FF512F" />
+            <stop offset="100%" stop-color="#F09819" />
+          </linearGradient>
+          <linearGradient id="gradIsanvi" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFEE32" />
+            <stop offset="55%" stop-color="#76E03A" />
+            <stop offset="100%" stop-color="#1E8E3E" />
+          </linearGradient>
+        </defs>
+        <rect x="65" y="4" width="130" height="34" rx="17" fill="url(#gradHelados)" stroke="#FFFFFF" stroke-width="3" />
+        <text x="130" y="27" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="900" font-size="20" fill="#FFFFFF">Helados</text>
+        <text x="130" y="96" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="900" font-size="60" fill="url(#gradIsanvi)" stroke="#0B356D" stroke-width="6" paint-order="stroke">ISANVI</text>
+      </svg>
+      <h1>Plataforma Integral ISANVI — Control total, crecimiento real</h1>
+      <div class="isanvi-auth-pills">
+        <span class="isanvi-auth-pill" role="button" tabindex="0" data-acceso="fin">Ventas y Finanzas</span>
+        <span class="isanvi-auth-pill" role="button" tabindex="0" data-acceso="logistica">Logística Inteligente</span>
+        <span class="isanvi-auth-pill" role="button" tabindex="0" data-acceso="crm">CRM Corporativo</span>
+        <span class="isanvi-auth-pill" role="button" tabindex="0" data-acceso="ia">IA Asistente</span>
+        <span class="isanvi-auth-pill" role="button" tabindex="0" data-acceso="seguridad">Seguridad Total</span>
+      </div>
+    </div>
+
+    <div class="isanvi-auth-card">
+      <div id="auth-panel-conexion-supabase" class="isanvi-alerta-warn isanvi-oculto">
+        <strong>Conexión Supabase (Claves Públicas):</strong>
+        <div class="isanvi-form-grid isanvi-mt-sm">
+          <div><label class="isanvi-label" for="auth-input-supa-url">Supabase URL</label><input id="auth-input-supa-url" class="isanvi-input" type="url" placeholder="https://xxxx.supabase.co" /></div>
+          <div><label class="isanvi-label" for="auth-input-supa-key">Supabase Anon Key</label><input id="auth-input-supa-key" class="isanvi-input" type="text" placeholder="eyJ..." /></div>
+        </div>
+        <button id="auth-btn-guardar-conexion" class="isanvi-btn isanvi-btn-secundario" type="button">Guardar y Conectar</button>
+      </div>
+
+      <div class="isanvi-auth-tabs">
+        <button id="auth-tab-login" class="isanvi-btn isanvi-btn-primario" type="button">Iniciar Sesión</button>
+        <button id="auth-tab-registro" class="isanvi-btn isanvi-btn-secundario" type="button">Crear / Vincular Cuenta</button>
+        <button id="auth-tab-recuperar" class="isanvi-btn isanvi-btn-secundario" type="button">Recuperar Clave</button>
+      </div>
+
+      <form id="auth-form-login">
+        <div class="isanvi-form-grid">
+          <div><label class="isanvi-label" for="auth-login-email">Correo electrónico</label><input id="auth-login-email" class="isanvi-input" type="email" required placeholder="admin@isanvi.com" /></div>
+          <div><label class="isanvi-label" for="auth-login-password">Contraseña</label><input id="auth-login-password" class="isanvi-input" type="password" required /></div>
+        </div>
+        <button id="auth-btn-iniciar-sesion" class="isanvi-btn isanvi-btn-primario isanvi-btn-full" type="submit">Entrar a la Plataforma</button>
+      </form>
+
+      <form id="auth-form-registro" class="isanvi-oculto">
+        <div class="isanvi-form-grid">
+          <div><label class="isanvi-label" for="auth-reg-nombre">Nombre / Razón Social</label><input id="auth-reg-nombre" class="isanvi-input" required /></div>
+          <div><label class="isanvi-label" for="auth-reg-telefono">Teléfono / WhatsApp</label><input id="auth-reg-telefono" class="isanvi-input" type="tel" required /></div>
+          <div><label class="isanvi-label" for="auth-reg-ruc">RUC / Cédula (vincular CRM)</label><input id="auth-reg-ruc" class="isanvi-input" /></div>
+          <div><label class="isanvi-label" for="auth-reg-email">Correo</label><input id="auth-reg-email" class="isanvi-input" type="email" required /></div>
+          <div><label class="isanvi-label" for="auth-reg-password">Contraseña (mín. 8)</label><input id="auth-reg-password" class="isanvi-input" type="password" minlength="8" required /></div>
+        </div>
+        <button id="auth-btn-crear-cuenta" class="isanvi-btn isanvi-btn-verde isanvi-btn-full" type="submit">Registrar y Solicitar Vinculación CRM</button>
+      </form>
+
+      <form id="auth-form-recuperar" class="isanvi-oculto">
+        <label class="isanvi-label" for="auth-rec-email">Correo registrado</label>
+        <input id="auth-rec-email" class="isanvi-input isanvi-mb-md" type="email" required />
+        <button id="auth-btn-recuperar-clave" class="isanvi-btn isanvi-btn-celeste isanvi-btn-full" type="submit">Enviar Enlace de Recuperación</button>
+      </form>
+
+      <div id="auth-mfa-zona" class="isanvi-oculto isanvi-mt-md">
+        <div class="isanvi-alerta-info">Verificación 2FA (TOTP) obligatoria para Administrador General ISANVI</div>
+        <div class="isanvi-toolbar">
+          <input id="auth-input-codigo-mfa" class="isanvi-input" type="text" maxlength="6" placeholder="Código 6 dígitos" />
+          <button id="auth-btn-verificar-mfa" class="isanvi-btn isanvi-btn-primario" type="button">Verificar 2FA</button>
+        </div>
+      </div>
+
+      <hr class="isanvi-divisor" />
+      <div id="auth-zona-demo-explicita">
+        <label class="isanvi-label" for="auth-select-rol-prueba">Modo Prueba Local en Memoria (Explorar diseño y flujos sin Supabase remoto)</label>
+        <div class="isanvi-toolbar">
+          <select id="auth-select-rol-prueba" class="isanvi-select">
+            <option value="admin_isanvi">Administrador General ISANVI</option>
+            <option value="rutero">Rutero / Repartidor (Móvil / Offline)</option>
+            <option value="cliente">Cliente Particular / Comercial</option>
+            <option value="empresa_admin_fernandez">Empresa Corporativa — FERNÁNDEZ S.A.</option>
+            <option value="sucursal_fernandez_norte">Sucursal — Fernández Norte</option>
+            <option value="empresa_admin_cruzazul">Empresa Corporativa — CRUZ AZUL</option>
+          </select>
+          <button id="auth-btn-entrar-prueba" class="isanvi-btn isanvi-btn-amarillo" type="button">Entrar en Modo Prueba</button>
+        </div>
+      </div>
+      <div id="auth-mensajes-estado" class="isanvi-alerta-info isanvi-oculto isanvi-mt-sm"></div>
+    </div>
+  </section>
+  <!-- [CIERRE] MÓDULO 01: LOGIN / AUTH -->
+
+  <div id="isanvi-contenedor-autenticado" class="isanvi-viewport-frame isanvi-oculto">
+    <!-- Encabezado Superior Atmosférico fiel a la lámina -->
+    <div class="isanvi-hero-strip">
+      <div class="isanvi-hero-title-group">
+        <svg class="isanvi-logo-svg isanvi-logo-svg-mini" viewBox="0 0 260 115" aria-hidden="true">
+          <rect x="65" y="4" width="130" height="34" rx="17" fill="#FF6B00" stroke="#FFFFFF" stroke-width="3" />
+          <text x="130" y="27" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="900" font-size="20" fill="#FFFFFF">Helados</text>
+          <text x="130" y="96" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="900" font-size="60" fill="#76E03A" stroke="#0B356D" stroke-width="6" paint-order="stroke">ISANVI</text>
+        </svg>
+        <div>
+          <h1>Plataforma Integral ISANVI</h1>
+          <p>Control total, crecimiento real</p>
+        </div>
+      </div>
+      <div class="isanvi-hero-badges">
+        <span class="isanvi-hero-badge-item" role="button" tabindex="0" data-acceso="fin">Ventas y Finanzas</span>
+        <span class="isanvi-hero-badge-item" role="button" tabindex="0" data-acceso="logistica">Logística Inteligente</span>
+        <span class="isanvi-hero-badge-item" role="button" tabindex="0" data-acceso="crm">CRM Corporativo</span>
+        <span class="isanvi-hero-badge-item" role="button" tabindex="0" data-acceso="ia">IA Asistente</span>
+        <span class="isanvi-hero-badge-item" role="button" tabindex="0" data-acceso="seguridad">Seguridad Total</span>
+      </div>
+    </div>
+
+    <div class="isanvi-app-shell">
+      <aside id="isanvi-navegacion-lateral" class="isanvi-sidebar">
+        <div>
+          <div class="isanvi-sidebar-brand">
+            <svg class="isanvi-logo-svg" viewBox="0 0 260 115" aria-label="Helados ISANVI">
+              <rect x="65" y="4" width="130" height="34" rx="17" fill="#FF6B00" stroke="#FFFFFF" stroke-width="3" />
+              <text x="130" y="27" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="900" font-size="20" fill="#FFFFFF">Helados</text>
+              <text x="130" y="96" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="900" font-size="60" fill="#76E03A" stroke="#FFFFFF" stroke-width="6" paint-order="stroke">ISANVI</text>
+            </svg>
+          </div>
+          <nav id="isanvi-menu-principal" class="isanvi-nav-list" aria-label="Menú principal"></nav>
+        </div>
+
+        <div id="isanvi-usuario-sesion-box" class="isanvi-user-box">
+          <div class="isanvi-user-row">
+            <div class="isanvi-avatar" id="isanvi-avatar-inicial">IS</div>
+            <div>
+              <strong id="isanvi-usuario-nombre">Administrador ISANVI</strong>
+              <div class="isanvi-texto-sec"><span id="isanvi-usuario-rol-badge">ISANVI</span><span class="isanvi-dot-online"></span></div>
+            </div>
+          </div>
+          <button id="auth-btn-cerrar-sesion" class="isanvi-btn isanvi-btn-secundario isanvi-btn-full" type="button">Cerrar Sesión</button>
+        </div>
+      </aside>
+
+      <div class="isanvi-workspace">
+        <div id="isanvi-banner-origen-datos" class="isanvi-banner-modo"></div>
+
+        <header id="isanvi-barra-superior" class="isanvi-topbar">
+          <div class="isanvi-topbar-left">
+            <span class="isanvi-topbar-title" id="isanvi-titulo-modulo-activo">Panel ISANVI</span>
+          </div>
+          <div class="isanvi-topbar-right">
+            <span id="isanvi-estado-red" class="isanvi-badge isanvi-badge-verde">En línea</span>
+            <button id="noti-btn-campana" class="isanvi-btn isanvi-btn-secundario" type="button">Alertas (<span id="noti-contador">0</span>)</button>
+            <span class="isanvi-pill-isanvi" id="isanvi-pill-organizacion">ISANVI ▾</span>
+          </div>
+        </header>
+
+        <main id="isanvi-area-modulos" class="isanvi-main-content">
+
+          <!-- [APERTURA] MÓDULO 02: DASHBOARD ADMIN -->
+          <section id="dash-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="dash">
+            <div class="isanvi-modulo-header">
+              <div class="isanvi-toolbar">
+                <input id="dash-filtro-fecha-desde" class="isanvi-input" type="date" />
+                <input id="dash-filtro-fecha-hasta" class="isanvi-input" type="date" />
+                <select id="dash-filtro-empresa" class="isanvi-select"><option value="">Todas las empresas</option></select>
+                <button id="dash-btn-aplicar-filtros" class="isanvi-btn isanvi-btn-primario" type="button">Filtrar</button>
+              </div>
+            </div>
+
+            <div id="dash-kpis-grid" class="isanvi-kpi-grid"></div>
+
+            <div class="isanvi-dos-columnas">
+              <div class="isanvi-panel-caja">
+                <div class="isanvi-panel-header">
+                  <h3>Evolución de Ventas</h3>
+                  <select id="dash-select-periodo-chart" class="isanvi-select">
+                    <option value="7d">Últimos 7 días</option>
+                    <option value="30d">Últimos 30 días</option>
+                    <option value="productos">Por Producto</option>
+                  </select>
+                </div>
+                <canvas id="dash-canvas-ventas"></canvas>
+              </div>
+
+              <div class="isanvi-panel-caja">
+                <div class="isanvi-panel-header">
+                  <h3>Actividad Reciente</h3>
+                  <button id="dash-btn-generar-analisis-ia" class="isanvi-btn isanvi-btn-celeste" type="button">Análisis IA</button>
+                </div>
+                <div id="dash-actividad-reciente" class="isanvi-feed-lista"></div>
+                <div id="dash-analisis-ia-zona" class="isanvi-alerta-info isanvi-mt-sm">Presione "Análisis IA" para evaluar ventas reales, clientes inactivos y stock.</div>
+              </div>
+            </div>
+
+            <div class="isanvi-banner-calidad">
+              <div class="isanvi-hero-title-group">
+                <svg class="isanvi-logo-svg isanvi-logo-svg-mini" viewBox="0 0 260 115" aria-hidden="true">
+                  <rect x="65" y="4" width="130" height="34" rx="17" fill="#FF6B00" stroke="#FFFFFF" stroke-width="3" />
+                  <text x="130" y="27" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="900" font-size="20" fill="#FFFFFF">Helados</text>
+                  <text x="130" y="96" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="900" font-size="60" fill="#76E03A" stroke="#FFFFFF" stroke-width="6" paint-order="stroke">ISANVI</text>
+                </svg>
+                <span class="isanvi-banner-calidad-txt">Calidad que se disfruta</span>
+              </div>
+              <div>
+                <span id="dash-maracumango-metricas">Producto estrella MaracuMango activo</span>
+                <button id="dash-btn-ver-catalogo-estrella" class="isanvi-btn isanvi-btn-amarillo" type="button">Ver Catálogo MaracuMango</button>
+              </div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 02: DASHBOARD ADMIN -->
+
+          <!-- [APERTURA] MÓDULO 03: CRM -->
+          <section id="crm-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="crm">
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-modulo-header">
+                <h2 id="crm-titulo">CRM - Clientes y Pedidos</h2>
+                <div class="isanvi-toolbar">
+                  <input id="crm-input-buscar" class="isanvi-input" type="search" placeholder="Buscar cliente, RUC, teléfono..." />
+                  <select id="crm-filtro-clasificacion" class="isanvi-select">
+                    <option value="">Todas las clasificaciones</option>
+                    <option value="nuevo">Nuevo</option>
+                    <option value="recurrente">Recurrente</option>
+                    <option value="frecuente">Frecuente</option>
+                    <option value="inactivo">Inactivo</option>
+                    <option value="corporativo">Corporativo</option>
+                  </select>
+                  <button id="crm-btn-toggle-form" class="isanvi-btn isanvi-btn-primario" type="button">+ Nuevo Cliente</button>
+                  <button id="crm-btn-detectar-duplicados" class="isanvi-btn isanvi-btn-secundario" type="button">Detectar Duplicados</button>
+                  <button id="crm-btn-revisar-vinculaciones" class="isanvi-btn isanvi-btn-amarillo" type="button">Vinculaciones (<span id="crm-vinculaciones-count">0</span>)</button>
+                </div>
+              </div>
+
+              <form id="crm-form-cliente" class="isanvi-panel-caja isanvi-oculto isanvi-mt-md">
+                <h3>Registrar Nuevo Cliente en CRM</h3>
+                <div class="isanvi-form-grid isanvi-mt-sm">
+                  <div><label class="isanvi-label" for="crm-cli-nombre">Nombre / Razón Social</label><input id="crm-cli-nombre" class="isanvi-input" required /></div>
+                  <div><label class="isanvi-label" for="crm-cli-tipo">Tipo</label><select id="crm-cli-tipo" class="isanvi-select"><option value="particular">Particular</option><option value="comercial">Comercial</option><option value="distribuidor">Distribuidor</option><option value="corporativo">Corporativo</option></select></div>
+                  <div><label class="isanvi-label" for="crm-cli-empresa">Empresa Matriz</label><select id="crm-cli-empresa" class="isanvi-select"><option value="">Independiente</option></select></div>
+                  <div><label class="isanvi-label" for="crm-cli-ruc">RUC / Cédula</label><input id="crm-cli-ruc" class="isanvi-input" /></div>
+                  <div><label class="isanvi-label" for="crm-cli-whatsapp">WhatsApp (+593...)</label><input id="crm-cli-whatsapp" class="isanvi-input" required /></div>
+                  <div><label class="isanvi-label" for="crm-cli-email">Correo</label><input id="crm-cli-email" class="isanvi-input" type="email" /></div>
+                  <div><label class="isanvi-label" for="crm-cli-direccion">Dirección Principal</label><input id="crm-cli-direccion" class="isanvi-input" required /></div>
+                </div>
+                <button id="crm-btn-guardar-cliente" class="isanvi-btn isanvi-btn-verde" type="submit">Guardar Cliente</button>
+              </form>
+            </div>
+
+            <div id="crm-panel-duplicados" class="isanvi-alerta-warn isanvi-oculto"></div>
+            <div id="crm-panel-vinculaciones" class="isanvi-panel-caja isanvi-oculto"></div>
+
+            <!-- Ficha Visual estilo Fernández S.A. -->
+            <div id="crm-ficha-destacada" class="isanvi-crm-top-grid">
+              <div class="isanvi-panel-caja" id="crm-ficha-identidad"></div>
+              <div class="isanvi-panel-caja">
+                <div class="isanvi-panel-header"><h3>Historial de Pedidos</h3></div>
+                <div id="crm-ficha-minikpis" class="isanvi-crm-minikpis"></div>
+              </div>
+            </div>
+
+            <div class="isanvi-dos-columnas">
+              <div class="isanvi-panel-caja">
+                <div class="isanvi-tabs-linea">
+                  <button id="crm-tab-resumen" class="isanvi-tab-linea-btn isanvi-tab-linea-activo" type="button">Resumen</button>
+                  <button id="crm-tab-pedidos" class="isanvi-tab-linea-btn" type="button">Pedidos</button>
+                  <button id="crm-tab-facturas" class="isanvi-tab-linea-btn" type="button">Facturas</button>
+                  <button id="crm-tab-sucursales" class="isanvi-tab-linea-btn" type="button">Sucursales</button>
+                </div>
+                <div id="crm-tab-contenido" class="isanvi-tabla-wrap"></div>
+              </div>
+              <div class="isanvi-panel-caja">
+                <div class="isanvi-panel-header"><h3>Estado de Congelador</h3></div>
+                <div id="crm-estado-congelador" class="isanvi-congelador-box"></div>
+              </div>
+            </div>
+
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h3>Directorio Completo CRM</h3></div>
+              <div id="crm-lista-clientes" class="isanvi-tabla-wrap"></div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 03: CRM -->
+
+          <!-- [APERTURA] MÓDULO 04: CATÁLOGO -->
+          <section id="cat-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="cat">
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-modulo-header">
+                <h2 id="cat-titulo">Catálogo de Productos</h2>
+                <div class="isanvi-toolbar">
+                  <input id="cat-input-buscar" class="isanvi-input" type="search" placeholder="Buscar productos..." />
+                  <button id="cat-btn-nuevo-producto" class="isanvi-btn isanvi-btn-primario" type="button">+ Nuevo Producto</button>
+                  <button id="cat-btn-registrar-movimiento" class="isanvi-btn isanvi-btn-verde" type="button">Movimiento Inventario</button>
+                  <button id="cat-btn-precios-especiales" class="isanvi-btn isanvi-btn-amarillo" type="button">Precios Especiales</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Banner Héroe MaracuMango fiel a la lámina -->
+            <div class="isanvi-hero-maracumango">
+              <div>
+                <span class="isanvi-badge-estrella">Producto estrella</span>
+                <h2>MaracuMango</h2>
+                <p>Sabor que enamora</p>
+              </div>
+              <div class="isanvi-hero-art">
+                <img class="isanvi-hero-foto" src="assets/catalogo/maracumango.jpeg" alt="Empaque original MaracuMango ISANVI" />
+              </div>
+            </div>
+
+            <div id="cat-form-producto-wrap" class="isanvi-panel-caja isanvi-oculto">
+              <h3>Agregar Producto Original ISANVI</h3>
+              <form id="cat-form-producto" class="isanvi-form-grid">
+                <div><label class="isanvi-label" for="cat-prod-sku">SKU</label><input id="cat-prod-sku" class="isanvi-input" required /></div>
+                <div><label class="isanvi-label" for="cat-prod-nombre">Nombre Comercial</label><input id="cat-prod-nombre" class="isanvi-input" required /></div>
+                <div><label class="isanvi-label" for="cat-prod-precio">Precio Base ($)</label><input id="cat-prod-precio" class="isanvi-input" type="number" step="0.01" min="0" required /></div>
+                <div><label class="isanvi-label" for="cat-prod-costo">Costo ($)</label><input id="cat-prod-costo" class="isanvi-input" type="number" step="0.01" min="0" required /></div>
+                <div><label class="isanvi-label" for="cat-prod-minimo">Stock Mínimo</label><input id="cat-prod-minimo" class="isanvi-input" type="number" min="0" value="50" /></div>
+                <div><label class="isanvi-label" for="cat-prod-foto">Fotografía Original</label><input id="cat-prod-foto" class="isanvi-input" type="file" accept="image/*" /></div>
+                <div><button id="cat-btn-guardar-producto" class="isanvi-btn isanvi-btn-primario" type="submit">Guardar Producto</button></div>
+              </form>
+            </div>
+
+            <div id="cat-form-movimiento-wrap" class="isanvi-panel-caja isanvi-oculto">
+              <h3>Registrar Movimiento de Inventario</h3>
+              <form id="cat-form-movimiento" class="isanvi-form-grid">
+                <div><label class="isanvi-label" for="cat-mov-producto">Producto</label><select id="cat-mov-producto" class="isanvi-select"></select></div>
+                <div><label class="isanvi-label" for="cat-mov-tipo">Tipo</label><select id="cat-mov-tipo" class="isanvi-select"><option value="entrada_compra">Entrada Compra / Producción</option><option value="devolucion">Devolución Apta</option><option value="danado">Producto Dañado</option><option value="ajuste">Ajuste Directo</option></select></div>
+                <div><label class="isanvi-label" for="cat-mov-cantidad">Cantidad</label><input id="cat-mov-cantidad" class="isanvi-input" type="number" min="1" required /></div>
+                <div><label class="isanvi-label" for="cat-mov-motivo">Motivo / Documento</label><input id="cat-mov-motivo" class="isanvi-input" required /></div>
+                <div><button id="cat-btn-guardar-movimiento" class="isanvi-btn isanvi-btn-verde" type="submit">Aplicar Movimiento</button></div>
+              </form>
+            </div>
+
+            <div id="cat-form-precios-wrap" class="isanvi-panel-caja isanvi-oculto">
+              <h3>Configurar Precio Especial por Empresa</h3>
+              <form id="cat-form-precio-especial" class="isanvi-form-grid">
+                <div><label class="isanvi-label" for="cat-pe-producto">Producto</label><select id="cat-pe-producto" class="isanvi-select"></select></div>
+                <div><label class="isanvi-label" for="cat-pe-empresa">Empresa</label><select id="cat-pe-empresa" class="isanvi-select"></select></div>
+                <div><label class="isanvi-label" for="cat-pe-precio">Precio Especial ($)</label><input id="cat-pe-precio" class="isanvi-input" type="number" step="0.01" min="0" required /></div>
+                <div><button id="cat-btn-guardar-precio-especial" class="isanvi-btn isanvi-btn-amarillo" type="submit">Guardar Tarifa</button></div>
+              </form>
+            </div>
+
+            <div id="cat-grid-productos" class="isanvi-productos-grid"></div>
+
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h3>Movimientos de Inventario (Trazabilidad Completa)</h3></div>
+              <div id="cat-tabla-movimientos" class="isanvi-tabla-wrap"></div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 04: CATÁLOGO -->
+
+          <!-- [APERTURA] MÓDULO 05: PEDIDOS -->
+          <section id="ped-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="ped">
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-modulo-header">
+                <h2 id="ped-titulo">Pedidos, Ventas y Confirmación en Dos Etapas</h2>
+                <div class="isanvi-toolbar">
+                  <select id="ped-filtro-estado" class="isanvi-select"><option value="">Todos los estados</option></select>
+                  <button id="ped-btn-nuevo-pedido" class="isanvi-btn isanvi-btn-primario" type="button">+ Nuevo Pedido</button>
+                </div>
+              </div>
+              <form id="ped-form-crear" class="isanvi-oculto isanvi-mt-md">
+                <div class="isanvi-form-grid">
+                  <div><label class="isanvi-label" for="ped-select-cliente">Cliente</label><select id="ped-select-cliente" class="isanvi-select" required></select></div>
+                  <div><label class="isanvi-label" for="ped-select-producto">Producto</label><select id="ped-select-producto" class="isanvi-select" required></select></div>
+                  <div><label class="isanvi-label" for="ped-input-cantidad">Cantidad</label><input id="ped-input-cantidad" class="isanvi-input" type="number" min="1" value="10" required /></div>
+                  <div><label class="isanvi-label" for="ped-select-metodo-pago">Método de Pago</label><select id="ped-select-metodo-pago" class="isanvi-select"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="credito">Crédito / Cartera</option></select></div>
+                  <div><label class="isanvi-label" for="ped-input-direccion">Dirección de Entrega</label><input id="ped-input-direccion" class="isanvi-input" required /></div>
+                </div>
+                <button id="ped-btn-guardar-pedido" class="isanvi-btn isanvi-btn-verde" type="submit">Registrar Pedido (IVA 15%)</button>
+              </form>
+            </div>
+            <div class="isanvi-panel-caja">
+              <div id="ped-tabla-pedidos" class="isanvi-tabla-wrap"></div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 05: PEDIDOS -->
+
+          <!-- [APERTURA] MÓDULO 06: RUTERO (GPS/RUTAS) -->
+          <section id="rut-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="rut">
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-modulo-header">
+                <h2 id="rut-titulo">Logística y Rutas</h2>
+                <div class="isanvi-toolbar">
+                  <span class="isanvi-rutero-pill"><span class="isanvi-dot-online"></span> Rutero Activo</span>
+                  <button id="rut-btn-iniciar-jornada" class="isanvi-btn isanvi-btn-verde" type="button">Iniciar Jornada GPS</button>
+                  <button id="rut-btn-finalizar-jornada" class="isanvi-btn isanvi-btn-peligro isanvi-oculto" type="button">Finalizar Jornada</button>
+                  <button id="rut-btn-optimizar-ruta" class="isanvi-btn isanvi-btn-primario" type="button">Optimizar Ruta (OSRM)</button>
+                  <button id="rut-btn-sincronizar-offline" class="isanvi-btn isanvi-btn-amarillo" type="button">Sincronizar Offline (<span id="rut-offline-count">0</span>)</button>
+                </div>
+              </div>
+              <div id="rut-resumen-osrm" class="isanvi-alerta-info">Privacidad GPS: ubicación compartida solo en jornada activa. OSRM calcula ruta vial sin tráfico en tiempo real.</div>
+            </div>
+
+            <div class="isanvi-logistica-grid">
+              <div class="isanvi-panel-caja isanvi-mapa-wrap">
+                <div id="rut-mapa-leaflet" class="isanvi-mapa-box"></div>
+              </div>
+              <div class="isanvi-panel-caja">
+                <div class="isanvi-panel-header"><h3>Ruta del Día</h3></div>
+                <div id="rut-lista-paradas"></div>
+                <a id="rut-btn-navegar-gmaps" class="isanvi-btn isanvi-btn-primario isanvi-btn-full isanvi-mt-sm" target="_blank" rel="noopener" href="https://www.google.com/maps">Navegar con Google Maps ↗</a>
+                <div id="rut-stats-resumen" class="isanvi-ruta-stats"></div>
+              </div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 06: RUTERO (GPS/RUTAS) -->
+
+          <!-- [APERTURA] MÓDULO 07: CONGELADORES -->
+          <section id="cong-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="cong">
+            <div class="isanvi-dos-columnas">
+              <form id="cong-form-nuevo" class="isanvi-panel-caja">
+                <div class="isanvi-panel-header"><h3>Registrar / Asignar Congelador</h3></div>
+                <div class="isanvi-form-grid">
+                  <div><label class="isanvi-label" for="cong-input-codigo">Código Equipo</label><input id="cong-input-codigo" class="isanvi-input" required placeholder="CONG-003" /></div>
+                  <div><label class="isanvi-label" for="cong-input-serie">Nº Serie</label><input id="cong-input-serie" class="isanvi-input" /></div>
+                  <div><label class="isanvi-label" for="cong-select-cliente">Cliente Asignado</label><select id="cong-select-cliente" class="isanvi-select"><option value="">Disponible en Bodega</option></select></div>
+                  <div><label class="isanvi-label" for="cong-select-estado">Estado</label><select id="cong-select-estado" class="isanvi-select"><option value="disponible">Disponible</option><option value="pendiente_entrega">Pendiente Entrega</option><option value="entregado">Entregado</option><option value="en_mantenimiento">En Mantenimiento</option><option value="retirado">Retirado</option></select></div>
+                </div>
+                <button id="cong-btn-nuevo-equipo" class="isanvi-btn isanvi-btn-primario" type="submit">Guardar Congelador</button>
+              </form>
+
+              <form id="cong-form-mantenimiento" class="isanvi-panel-caja">
+                <div class="isanvi-panel-header"><h3>Registrar Mantenimiento</h3></div>
+                <div class="isanvi-form-grid">
+                  <div><label class="isanvi-label" for="cong-mant-equipo">Equipo</label><select id="cong-mant-equipo" class="isanvi-select"></select></div>
+                  <div><label class="isanvi-label" for="cong-mant-detalle">Detalle del Servicio</label><input id="cong-mant-detalle" class="isanvi-input" required /></div>
+                  <div><label class="isanvi-label" for="cong-mant-costo">Costo ($)</label><input id="cong-mant-costo" class="isanvi-input" type="number" step="0.01" min="0" value="0" /></div>
+                </div>
+                <button id="cong-btn-nuevo-mantenimiento" class="isanvi-btn isanvi-btn-amarillo" type="submit">Guardar Mantenimiento</button>
+              </form>
+            </div>
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h3 id="cong-titulo">Inventario de Congeladores</h3></div>
+              <div id="cong-tabla-equipos" class="isanvi-tabla-wrap"></div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 07: CONGELADORES -->
+
+          <!-- [APERTURA] MÓDULO 08: FINANZAS -->
+          <section id="fin-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="fin">
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-modulo-header">
+                <h2 id="fin-titulo">Contabilidad, Finanzas, Pagos y Cobranzas</h2>
+                <div class="isanvi-toolbar">
+                  <button id="fin-btn-exportar-excel" class="isanvi-btn isanvi-btn-verde" type="button">Exportar Excel (.xlsx)</button>
+                  <button id="fin-btn-exportar-pdf" class="isanvi-btn isanvi-btn-peligro" type="button">Exportar PDF</button>
+                </div>
+              </div>
+              <div id="fin-indicadores-resumen" class="isanvi-kpi-grid"></div>
+            </div>
+
+            <div class="isanvi-dos-columnas">
+              <form id="fin-form-pago" class="isanvi-panel-caja">
+                <div class="isanvi-panel-header"><h3>Registrar Pago / Abono a Cartera</h3></div>
+                <div class="isanvi-form-grid">
+                  <div><label class="isanvi-label" for="fin-select-cxc">Cuenta por Cobrar</label><select id="fin-select-cxc" class="isanvi-select" required></select></div>
+                  <div><label class="isanvi-label" for="fin-pago-monto">Monto ($)</label><input id="fin-pago-monto" class="isanvi-input" type="number" step="0.01" min="0.01" required /></div>
+                  <div><label class="isanvi-label" for="fin-pago-metodo">Método</label><select id="fin-pago-metodo" class="isanvi-select"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="otro">Otro</option></select></div>
+                  <div><label class="isanvi-label" for="fin-pago-ref">Referencia</label><input id="fin-pago-ref" class="isanvi-input" /></div>
+                </div>
+                <button id="fin-btn-registrar-pago" class="isanvi-btn isanvi-btn-primario" type="submit">Registrar Pago</button>
+              </form>
+
+              <form id="fin-form-gasto" class="isanvi-panel-caja">
+                <div class="isanvi-panel-header"><h3>Registrar Gasto Operativo</h3></div>
+                <div class="isanvi-form-grid">
+                  <div><label class="isanvi-label" for="fin-gasto-cat">Categoría</label><select id="fin-gasto-cat" class="isanvi-select"><option value="combustible">Combustible</option><option value="transporte">Transporte</option><option value="mantenimiento">Mantenimiento</option><option value="servicios">Servicios</option><option value="personal">Personal</option><option value="insumos">Insumos</option><option value="almacenamiento">Almacenamiento</option><option value="otros">Otros</option></select></div>
+                  <div><label class="isanvi-label" for="fin-gasto-monto">Monto ($)</label><input id="fin-gasto-monto" class="isanvi-input" type="number" step="0.01" min="0.01" required /></div>
+                  <div><label class="isanvi-label" for="fin-gasto-desc">Descripción</label><input id="fin-gasto-desc" class="isanvi-input" required /></div>
+                </div>
+                <button id="fin-btn-registrar-gasto" class="isanvi-btn isanvi-btn-amarillo" type="submit">Registrar Gasto</button>
+              </form>
+            </div>
+
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h3>Cuentas por Cobrar</h3></div>
+              <div id="fin-cartera-cobrar" class="isanvi-tabla-wrap"></div>
+            </div>
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h3>Gastos y Cuentas por Pagar</h3></div>
+              <div id="fin-cuentas-pagar-gastos" class="isanvi-tabla-wrap"></div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 08: FINANZAS -->
+
+          <!-- [APERTURA] MÓDULO 09: DOCUMENTOS/OCR -->
+          <section id="doc-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="doc">
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h2 id="doc-titulo">Facturas, Documentos y OCR (Revisión Humana Obligatoria)</h2></div>
+              <div class="isanvi-form-grid">
+                <div><label class="isanvi-label" for="doc-select-tipo">Tipo de Documento</label><select id="doc-select-tipo" class="isanvi-select"><option value="factura_compra">Factura de Compra</option><option value="comprobante_gasto">Comprobante de Gasto</option></select></div>
+                <div><label class="isanvi-label" for="doc-input-archivo">Archivo Original (Foto / PDF)</label><input id="doc-input-archivo" class="isanvi-input" type="file" accept="image/*,.pdf" /></div>
+              </div>
+              <button id="doc-btn-procesar-ocr" class="isanvi-btn isanvi-btn-primario" type="button">Subir, Verificar Hash y Extraer OCR</button>
+            </div>
+
+            <form id="doc-form-revision" class="isanvi-panel-caja isanvi-oculto">
+              <div class="isanvi-panel-header"><h3>Revisión Humana antes de Contabilizar</h3></div>
+              <input id="doc-rev-id" type="hidden" />
+              <div class="isanvi-form-grid">
+                <div><label class="isanvi-label" for="doc-rev-proveedor">Proveedor</label><input id="doc-rev-proveedor" class="isanvi-input" required /></div>
+                <div><label class="isanvi-label" for="doc-rev-ruc">RUC</label><input id="doc-rev-ruc" class="isanvi-input" required /></div>
+                <div><label class="isanvi-label" for="doc-rev-numero">Nº Factura</label><input id="doc-rev-numero" class="isanvi-input" required /></div>
+                <div><label class="isanvi-label" for="doc-rev-total">Total ($)</label><input id="doc-rev-total" class="isanvi-input" type="number" step="0.01" required /></div>
+              </div>
+              <div class="isanvi-toolbar">
+                <button id="doc-btn-aprobar-doc" class="isanvi-btn isanvi-btn-verde" type="submit">Aprobar y Contabilizar</button>
+                <button id="doc-btn-rechazar-doc" class="isanvi-btn isanvi-btn-peligro" type="button">Rechazar</button>
+              </div>
+            </form>
+
+            <div class="isanvi-panel-caja">
+              <div id="doc-bandeja-revision-humana" class="isanvi-tabla-wrap"></div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 09: DOCUMENTOS/OCR -->
+
+          <!-- [APERTURA] MÓDULO 10: CHAT IA -->
+          <section id="cht-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="cht">
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h2 id="cht-titulo">Asistente Inteligente Central ISANVI &amp; WhatsApp Business</h2></div>
+              <div id="cht-historial-mensajes" class="isanvi-chat-log"></div>
+              <div id="cht-confirmacion-accion-sensible" class="isanvi-alerta-warn isanvi-oculto"></div>
+              <form id="cht-form-enviar" class="isanvi-toolbar">
+                <input id="cht-input-mensaje" class="isanvi-input" type="text" placeholder="Ej: ¿Cuánto vendimos de MaracuMango? / ¿Qué clientes deben?" required />
+                <button id="cht-btn-enviar" class="isanvi-btn isanvi-btn-primario" type="submit">Enviar</button>
+              </form>
+            </div>
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h3>Conversaciones WhatsApp Business (CRM)</h3></div>
+              <div id="cht-whatsapp-conversaciones" class="isanvi-tabla-wrap"></div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 10: CHAT IA -->
+
+          <!-- [APERTURA] MÓDULO 11: CLIENTE -->
+          <section id="cli-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="cli">
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h2 id="cli-titulo">Mi Portal HELADOS ISANVI</h2></div>
+              <div id="cli-catalogo-autorizado" class="isanvi-productos-grid"></div>
+            </div>
+            <form id="cli-form-direccion" class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h3>Mis Direcciones de Entrega</h3></div>
+              <div class="isanvi-toolbar">
+                <input id="cli-dir-alias" class="isanvi-input" placeholder="Alias (ej. Tienda Centro)" required />
+                <input id="cli-dir-texto" class="isanvi-input" placeholder="Dirección exacta" required />
+                <button id="cli-btn-guardar-dir" class="isanvi-btn isanvi-btn-primario" type="submit">Agregar Dirección</button>
+              </div>
+              <div id="cli-lista-direcciones" class="isanvi-mt-sm"></div>
+            </form>
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h3>Mis Pedidos y Confirmación de Recepción (Etapa 2)</h3></div>
+              <div id="cli-mis-pedidos" class="isanvi-tabla-wrap"></div>
+            </div>
+            <div class="isanvi-dos-columnas">
+              <div class="isanvi-panel-caja"><div class="isanvi-panel-header"><h3>Mis Congeladores</h3></div><div id="cli-mis-congeladores"></div></div>
+              <div class="isanvi-panel-caja"><div class="isanvi-panel-header"><h3>Mis Facturas y Saldos</h3></div><div id="cli-mis-facturas"></div></div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 11: CLIENTE -->
+
+          <!-- [APERTURA] MÓDULO 12: EMPRESA CORPORATIVA -->
+          <section id="emp-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="emp">
+            <div class="isanvi-panel-caja">
+              <div class="isanvi-modulo-header">
+                <h2 id="emp-titulo">Portal Corporativo Aislado</h2>
+                <div class="isanvi-toolbar">
+                  <select id="emp-select-sucursal" class="isanvi-select"><option value="">Todas mis sucursales autorizadas</option></select>
+                  <button id="emp-btn-nuevo-pedido-sucursal" class="isanvi-btn isanvi-btn-primario" type="button">+ Nuevo Pedido Sucursal</button>
+                </div>
+              </div>
+              <div id="emp-resumen-corporativo" class="isanvi-kpi-grid"></div>
+            </div>
+
+            <form id="emp-form-sucursal" class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h3>Sucursales Autorizadas</h3></div>
+              <div class="isanvi-form-grid">
+                <div><label class="isanvi-label" for="emp-suc-codigo">Código</label><input id="emp-suc-codigo" class="isanvi-input" required /></div>
+                <div><label class="isanvi-label" for="emp-suc-nombre">Nombre Sucursal</label><input id="emp-suc-nombre" class="isanvi-input" required /></div>
+                <div><label class="isanvi-label" for="emp-suc-dir">Dirección</label><input id="emp-suc-dir" class="isanvi-input" required /></div>
+              </div>
+              <button id="emp-btn-crear-sucursal" class="isanvi-btn isanvi-btn-verde" type="submit">Agregar Sucursal</button>
+            </form>
+
+            <div class="isanvi-dos-columnas">
+              <div class="isanvi-panel-caja"><div id="emp-tabla-sucursales" class="isanvi-tabla-wrap"></div></div>
+              <div class="isanvi-panel-caja"><div id="emp-pedidos-facturas-empresa" class="isanvi-tabla-wrap"></div></div>
+            </div>
+          </section>
+          <!-- [CIERRE] MÓDULO 12: EMPRESA CORPORATIVA -->
+
+          <!-- [APERTURA] MÓDULO ADICIONAL: DEVOLUCIONES, NOTIFICACIONES Y AUDITORÍA -->
+          <section id="aud-modulo-contenedor" class="isanvi-modulo-vista isanvi-oculto" data-modulo="aud">
+            <form id="aud-form-reclamo" class="isanvi-panel-caja">
+              <div class="isanvi-panel-header"><h2 id="aud-titulo">Devoluciones, Reclamos, Alertas y Auditoría</h2></div>
+              <div class="isanvi-form-grid">
+                <div><label class="isanvi-label" for="aud-rec-pedido">Pedido</label><select id="aud-rec-pedido" class="isanvi-select" required></select></div>
+                <div><label class="isanvi-label" for="aud-rec-tipo">Tipo</label><select id="aud-rec-tipo" class="isanvi-select"><option value="producto_danado">Producto Dañado</option><option value="producto_faltante">Producto Faltante</option><option value="producto_incorrecto">Producto Incorrecto</option><option value="entrega_fallida">Problema de Entrega</option></select></div>
+                <div><label class="isanvi-label" for="aud-rec-motivo">Motivo / Detalle</label><input id="aud-rec-motivo" class="isanvi-input" required /></div>
+              </div>
+              <button id="aud-btn-crear-reclamo" class="isanvi-btn isanvi-btn-amarillo" type="submit">Registrar Incidencia</button>
+            </form>
+            <div class="isanvi-panel-caja"><div class="isanvi-panel-header"><h3>Incidencias y Resoluciones</h3></div><div id="aud-tabla-reclamos" class="isanvi-tabla-wrap"></div></div>
+            <div class="isanvi-panel-caja"><div class="isanvi-panel-header"><h3>Notificaciones del Sistema</h3></div><div id="noti-panel-alertas"></div></div>
+            <div class="isanvi-panel-caja"><div class="isanvi-panel-header"><h3>Bitácora de Auditoría (Solo Administrador ISANVI)</h3></div><div id="aud-tabla-bitacora" class="isanvi-tabla-wrap"></div></div>
+          </section>
+          <!-- [CIERRE] MÓDULO ADICIONAL: DEVOLUCIONES, NOTIFICACIONES Y AUDITORÍA -->
+
+        </main>
+      </div>
+    </div>
+
+    <!-- Pie de Plataforma fiel a la lámina -->
+    <footer class="isanvi-footer-banner">
+      <span class="isanvi-footer-lema">Helados ISANVI, siempre contigo</span>
+      <div class="isanvi-footer-checks">
+        <span><span class="isanvi-check-verde">✔</span> Pedidos más rápidos</span>
+        <span><span class="isanvi-check-verde">✔</span> Entregas en tiempo real</span>
+        <span><span class="isanvi-check-verde">✔</span> Control total de tu negocio</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================================
+       4. BLOQUE DE LÓGICA — SCRIPT (4 ZONAS ESTRICTAS EN ORDEN EXACTO)
+       ======================================================================== -->
+  <script id="isanvi-logic-block">
+    "use strict";
+
+    /* ------------------------------------------------------------------------
+       (a) ESTADO GLOBAL
+       ------------------------------------------------------------------------ */
+    const ISANVI_STATE = {
+      modoOperacion: "sin_conexion_configurada",
+      supabase: null,
+      usuario: null,
+      rol: null,
+      empresaId: null,
+      sucursalId: null,
+      clienteId: null,
+      ruteroId: null,
+      moduloActivo: "dash",
+      crmTabActiva: "resumen",
+      crmClienteSeleccionadoId: "cli-fer",
+      watchGpsId: null,
+      ubicacionRuteroActual: { lat: -2.1894, lng: -79.8891 },
+      mapaLeaflet: null,
+      capaMarcadores: null,
+      graficoVentas: null,
+      datos: {
+        empresas: [], sucursales: [], clientes: [], direcciones: [],
+        productos: [], preciosEspeciales: [], movimientos: [],
+        pedidos: [], congeladores: [], mantenimientos: [],
+        cuentasCobrar: [], gastos: [], documentos: [],
+        reclamos: [], notificaciones: [], conversaciones: [],
+        vinculaciones: [], auditoria: []
+      },
+      chatHistorial: [],
+      colaOfflineCount: 0
+    };
+
+    const DEMO_SEED = {
+      empresas: [
+        { id: "emp-fer", nombre_comercial: "Fernández S.A.", razon_social: "Corporación Fernández S.A.", ruc: "0999999999001", estado: "activo" },
+        { id: "emp-cruz", nombre_comercial: "Cruz Azul", razon_social: "Farmacias Cruz Azul", ruc: "0998888888001", estado: "activo" }
+      ],
+      sucursales: [
+        { id: "suc-f1", empresa_id: "emp-fer", codigo: "FER-PRI", nombre: "Fernández Principal", direccion: "Av. Principal", lat: -2.1482, lng: -79.8992 },
+        { id: "suc-f2", empresa_id: "emp-fer", codigo: "FER-SUR", nombre: "Fernández Sur", direccion: "Av. 25 de Julio", lat: -2.2389, lng: -79.8935 },
+        { id: "suc-c1", empresa_id: "emp-cruz", codigo: "CA-09", nombre: "Cruz Azul Calle 9", direccion: "Calle 9", lat: -2.1901, lng: -79.8832 }
+      ],
+      clientes: [
+        { id: "cli-fer", tipo: "corporativo", empresa_id: "emp-fer", sucursal_id: "suc-f1", nombre_razon_social: "Fernández S.A.", ruc_ci: "0999999999001", whatsapp: "099 123 4567", email: "contacto@fernandez.com", clasificacion_auto: "frecuente", frecuencia: "Semanal", direccion: "Av. Principal", tiene_congelador: true },
+        { id: "cli-cruz", tipo: "corporativo", empresa_id: "emp-cruz", sucursal_id: "suc-c1", nombre_razon_social: "Cruz Azul", ruc_ci: "0998888888001", whatsapp: "+593987654321", email: "pedidos@cruzazul.ec", clasificacion_auto: "corporativo", frecuencia: "Semanal", direccion: "Calle 9", tiene_congelador: true },
+        { id: "cli-part", tipo: "comercial", empresa_id: null, sucursal_id: null, nombre_razon_social: "Comercial Norte", ruc_ci: "0912345678001", whatsapp: "+593995551122", email: "norte@comercial.ec", clasificacion_auto: "recurrente", frecuencia: "Quincenal", direccion: "Av. 10", lat: -2.168, lng: -79.912, tiene_congelador: false }
+      ],
+      direcciones: [
+        { id: "dir-1", cliente_id: "cli-part", alias: "Local Av. 10", direccion_texto: "Av. 10 y Principal" }
+      ],
+      productos: [
+        { id: "prod-1", sku: "ISV-MM-001", nombre: "MaracuMango", es_estrella: true, tema: "maracumango", precio_base: 1.00, costo_promedio: 0.55, stock_actual: 1250, stock_minimo: 100, imagen_url: "assets/catalogo/maracumango.jpeg", activo: true, presentacion: "141.7 g (5 oz)", descripcion: null, sabores: "Maracuyá – Mango – Grosella", categoria: "Paleta de frutas" },
+        { id: "prod-2", sku: "ISV-CO-002", nombre: "Coco", es_estrella: false, tema: "coco", precio_base: 1.00, costo_promedio: 0.50, stock_actual: 980, stock_minimo: 50, imagen_url: "assets/catalogo/coco.jpeg", activo: true, presentacion: "141.7 g (5 oz)", descripcion: "Helado de leche con coco", sabores: "Coco", categoria: "Helado de leche" },
+        { id: "prod-3", sku: "ISV-CH-003", nombre: "Chocolate", es_estrella: false, tema: "chocolate", precio_base: 1.00, costo_promedio: 0.52, stock_actual: 720, stock_minimo: 50, imagen_url: "assets/catalogo/chocolate.jpeg", activo: true, presentacion: "141.7 g (5 oz)", descripcion: "Helado de leche con chocolate", sabores: "Chocolate", categoria: "Helado de leche" },
+        { id: "prod-4", sku: "ISV-MO-004", nombre: "Mora", es_estrella: false, tema: "mora", precio_base: 1.00, costo_promedio: 0.50, stock_actual: 650, stock_minimo: 50, imagen_url: "assets/catalogo/mora.jpeg", activo: true, presentacion: "141.7 g (5 oz)", descripcion: "Helado de leche con mora", sabores: "Mora", categoria: "Helado de leche" },
+        { id: "prod-5", sku: "ISV-CL-005", nombre: "Chicle", es_estrella: false, tema: "chicle", precio_base: 1.00, costo_promedio: 0.48, stock_actual: 680, stock_minimo: 50, imagen_url: "assets/catalogo/chicle.jpeg", activo: true, presentacion: "141.7 g (5 oz)", descripcion: "Helado de leche con chicle", sabores: "Chicle", categoria: "Helado de leche" },
+        { id: "prod-6", sku: "ISV-ME-006", nombre: "Menta", es_estrella: false, tema: "menta", precio_base: 1.00, costo_promedio: null, stock_actual: 0, stock_minimo: 50, imagen_url: "assets/catalogo/menta.jpeg", activo: true, presentacion: null, descripcion: null, sabores: "Menta", categoria: null },
+        { id: "prod-7", sku: "ISV-RP-007", nombre: "Ron Pasas", es_estrella: false, tema: "ronpasas", precio_base: 1.00, costo_promedio: null, stock_actual: 0, stock_minimo: 50, imagen_url: "assets/catalogo/ronpasas.jpeg", activo: true, presentacion: null, descripcion: null, sabores: "Ron Pasas", categoria: null },
+        { id: "prod-8", sku: "ISV-OR-008", nombre: "Oreo", es_estrella: false, tema: "oreo", precio_base: 1.00, costo_promedio: null, stock_actual: 0, stock_minimo: 50, imagen_url: "assets/catalogo/oreo.jpeg", activo: true, presentacion: null, descripcion: null, sabores: "Oreo", categoria: null }
+      ],
+      preciosEspeciales: [],
+      movimientos: [],
+      pedidos: [
+        { id: "ped-1", numero_pedido: "#12548", cliente_id: "cli-fer", empresa_id: "emp-fer", sucursal_id: "suc-f1", producto_nombre: "MaracuMango (10)", cantidad: 10, total: 120.00, estado: "recibido_por_cliente", metodo_pago_previsto: "credito", direccion_texto_snapshot: "Av. Principal", lat_entrega: -2.1482, lng_entrega: -79.8992, rutero_confirmado: true, cliente_confirmado: true, created_at: "2026-11-21" },
+        { id: "ped-2", numero_pedido: "#12532", cliente_id: "cli-fer", empresa_id: "emp-fer", sucursal_id: "suc-f1", producto_nombre: "Coco (8)", cantidad: 8, total: 96.00, estado: "entregado_por_rutero", metodo_pago_previsto: "transferencia", direccion_texto_snapshot: "Av. Principal", lat_entrega: -2.1901, lng_entrega: -79.8832, rutero_confirmado: true, cliente_confirmado: false, created_at: "2026-11-14" },
+        { id: "ped-3", numero_pedido: "#12520", cliente_id: "cli-cruz", empresa_id: "emp-cruz", sucursal_id: "suc-c1", producto_nombre: "Chocolate (12)", cantidad: 12, total: 144.00, estado: "en_camino", metodo_pago_previsto: "credito", direccion_texto_snapshot: "Calle 9", lat_entrega: -2.1901, lng_entrega: -79.8832, rutero_confirmado: false, cliente_confirmado: false, created_at: "2026-11-21" },
+        { id: "ped-4", numero_pedido: "#12549", cliente_id: "cli-part", empresa_id: null, sucursal_id: null, producto_nombre: "MaracuMango (15)", cantidad: 15, total: 180.00, estado: "asignado_a_rutero", metodo_pago_previsto: "efectivo", direccion_texto_snapshot: "Av. 10", lat_entrega: -2.168, lng_entrega: -79.912, rutero_confirmado: false, cliente_confirmado: false, created_at: "2026-11-21" }
+      ],
+      congeladores: [
+        { id: "cong-1", codigo_equipo: "CONG-001", numero_serie: "SN-ISV-991", estado: "entregado", cliente_id: "cli-fer", empresa_id: "emp-fer", sucursal_id: "suc-f1" },
+        { id: "cong-2", codigo_equipo: "CONG-002", numero_serie: "SN-ISV-992", estado: "entregado", cliente_id: "cli-cruz", empresa_id: "emp-cruz", sucursal_id: "suc-c1" }
+      ],
+      mantenimientos: [],
+      cuentasCobrar: [
+        { id: "cxc-1", cliente_id: "cli-fer", empresa_id: "emp-fer", sucursal_id: "suc-f1", numero_pedido: "#12548", monto_original: 120.00, monto_pagado: 40.00, saldo_pendiente: 80.00, estado: "parcialmente_pagado", fecha_vencimiento: "2026-11-30" },
+        { id: "cxc-2", cliente_id: "cli-cruz", empresa_id: "emp-cruz", sucursal_id: "suc-c1", numero_pedido: "#12520", monto_original: 144.00, monto_pagado: 0.00, saldo_pendiente: 144.00, estado: "pendiente", fecha_vencimiento: "2026-11-29" }
+      ],
+      gastos: [
+        { id: "gas-1", categoria: "combustible", monto: 45.00, descripcion: "Recarga diésel furgón reparto", fecha: "2026-11-21", estado: "aprobado" }
+      ],
+      documentos: [
+        { id: "doc-1", nombre_archivo: "Factura-#F-7845.pdf", tipo: "factura_compra", hash_sha256: "demo", ocr_estado: "aprobado", posible_duplicado: false }
+      ],
+      reclamos: [],
+      notificaciones: [
+        { id: "not-1", evento: "pedido_recibido", titulo: "Nuevo pedido #12548", mensaje: "Registrado en CRM para Fernández S.A.", leida: false },
+        { id: "not-2", evento: "producto_estrella", titulo: "MaracuMango lidera ventas", mensaje: "Producto estrella con alta rotación.", leida: false }
+      ],
+      conversaciones: [
+        { id: "conv-1", canal: "whatsapp", telefono_whatsapp: "099 123 4567", cliente_id: "cli-fer", estado: "abierta", ultimo_mensaje: "Confirmar entrega Av. Principal." }
+      ],
+      vinculaciones: [],
+      auditoria: [
+        { id: "aud-1", accion: "INIT_DEMO", tabla_afectada: "sistema", origen: "prueba_local", resultado: "ok", created_at: "2026-11-21T17:00:00Z" }
+      ]
+    };
+
+    /* ------------------------------------------------------------------------
+       (b) FUNCIONES DE DATOS (Supabase, IndexedDB, OSRM, OCR, Exportación)
+       ------------------------------------------------------------------------ */
+    function escHtml(v) {
+      return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function generarSvgEmpaque(tema, nombre) {
+      const paleta = {
+        maracumango: { bg: "#FFE600", band: "#1E8E3E", fruit: "#FF8C00" },
+        coco: { bg: "#F4FBFF", band: "#0288D1", fruit: "#795548" },
+        chocolate: { bg: "#5D4037", band: "#FFD54F", fruit: "#3E2723" },
+        mora: { bg: "#C2185B", band: "#F8BBD0", fruit: "#4A148C" },
+        chicle: { bg: "#00ACC1", band: "#E0F7FA", fruit: "#EC407A" }
+      }[tema || "maracumango"] || { bg: "#29B6F6", band: "#0D47A1", fruit: "#FFD600" };
+
+      return `<svg class="isanvi-empaque-svg" viewBox="0 0 110 140" aria-label="${escHtml(nombre)}">
+        <rect x="14" y="8" width="82" height="124" rx="10" fill="${paleta.bg}" stroke="#1565C0" stroke-width="3" />
+        <rect x="22" y="18" width="66" height="20" rx="7" fill="${paleta.band}" />
+        <text x="55" y="32" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="900" font-size="10" fill="#FFFFFF">ISANVI</text>
+        <circle cx="55" cy="70" r="20" fill="${paleta.fruit}" />
+        <text x="55" y="116" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="800" font-size="11" fill="#0B356D">${escHtml(nombre)}</text>
+      </svg>`;
+    }
+
+    function initSupabaseCliente(url, anonKey) {
+      if (!url || !anonKey || !window.supabase) return null;
+      return window.supabase.createClient(url, anonKey);
+    }
+
+    function openOfflineDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("isanvi_offline_db", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("cola_entregas")) db.createObjectStore("cola_entregas", { keyPath: "idempotency_key" });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function encolarEntregaOffline(item) {
+      const db = await openOfflineDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("cola_entregas", "readwrite");
+        tx.objectStore("cola_entregas").put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function obtenerColaOffline() {
+      const db = await openOfflineDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("cola_entregas", "readonly");
+        const req = tx.objectStore("cola_entregas").getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function limpiarItemColaOffline(key) {
+      const db = await openOfflineDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("cola_entregas", "readwrite");
+        tx.objectStore("cola_entregas").delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function sincronizarColaOffline() {
+      const items = await obtenerColaOffline();
+      let count = 0;
+      for (const item of items) {
+        if (ISANVI_STATE.modoOperacion === "supabase_real" && ISANVI_STATE.supabase) {
+          const { error } = await ISANVI_STATE.supabase.from("entregas").upsert({
+            pedido_id: item.pedido_id, rutero_id: item.rutero_id,
+            rutero_lat: item.lat, rutero_lng: item.lng, observacion_rutero: item.observacion,
+            estado_entrega: item.fallida ? "fallida" : "entregado_rutero", idempotency_key: item.idempotency_key
+          }, { onConflict: "idempotency_key" });
+          if (!error) {
+            await ISANVI_STATE.supabase.from("pedidos").update({ estado: item.fallida ? "entrega_fallida" : "entregado_por_rutero" }).eq("id", item.pedido_id);
+            await limpiarItemColaOffline(item.idempotency_key);
+            count++;
+          }
+        } else {
+          const ped = DEMO_SEED.pedidos.find((p) => p.id === item.pedido_id);
+          if (ped) { ped.estado = item.fallida ? "entrega_fallida" : "entregado_por_rutero"; ped.rutero_confirmado = !item.fallida; }
+          await limpiarItemColaOffline(item.idempotency_key);
+          count++;
+        }
+      }
+      ISANVI_STATE.colaOfflineCount = (await obtenerColaOffline()).length;
+      return count;
+    }
+
+    function filtrarDatosPorPermisosDemo(origen) {
+      const { rol, empresaId, sucursalId, clienteId } = ISANVI_STATE;
+      if (rol === "admin_isanvi") return structuredClone(origen);
+      const copy = structuredClone(origen);
+      if (rol === "empresa_admin") {
+        copy.empresas = copy.empresas.filter((e) => e.id === empresaId);
+        copy.sucursales = copy.sucursales.filter((s) => s.empresa_id === empresaId);
+        copy.clientes = copy.clientes.filter((c) => c.empresa_id === empresaId);
+        copy.pedidos = copy.pedidos.filter((p) => p.empresa_id === empresaId);
+        copy.congeladores = copy.congeladores.filter((g) => g.empresa_id === empresaId);
+        copy.cuentasCobrar = copy.cuentasCobrar.filter((c) => c.empresa_id === empresaId);
+        copy.gastos = []; copy.auditoria = []; copy.documentos = []; copy.vinculaciones = [];
+      } else if (rol === "sucursal_user") {
+        copy.empresas = copy.empresas.filter((e) => e.id === empresaId);
+        copy.sucursales = copy.sucursales.filter((s) => s.id === sucursalId);
+        copy.clientes = copy.clientes.filter((c) => c.sucursal_id === sucursalId);
+        copy.pedidos = copy.pedidos.filter((p) => p.sucursal_id === sucursalId);
+        copy.congeladores = copy.congeladores.filter((g) => g.sucursal_id === sucursalId);
+        copy.cuentasCobrar = copy.cuentasCobrar.filter((c) => c.sucursal_id === sucursalId);
+        copy.gastos = []; copy.auditoria = []; copy.documentos = []; copy.vinculaciones = [];
+      } else if (rol === "cliente") {
+        copy.empresas = []; copy.sucursales = [];
+        copy.clientes = copy.clientes.filter((c) => c.id === clienteId);
+        copy.direcciones = copy.direcciones.filter((d) => d.cliente_id === clienteId);
+        copy.pedidos = copy.pedidos.filter((p) => p.cliente_id === clienteId);
+        copy.congeladores = copy.congeladores.filter((g) => g.cliente_id === clienteId);
+        copy.cuentasCobrar = copy.cuentasCobrar.filter((c) => c.cliente_id === clienteId);
+        copy.gastos = []; copy.auditoria = []; copy.documentos = []; copy.vinculaciones = [];
+      } else if (rol === "rutero") {
+        copy.empresas = []; copy.sucursales = [];
+        copy.pedidos = copy.pedidos.filter((p) => ["asignado_a_rutero", "en_camino", "entregado_por_rutero"].includes(p.estado));
+        copy.cuentasCobrar = []; copy.gastos = []; copy.auditoria = []; copy.documentos = []; copy.vinculaciones = [];
+      }
+      return copy;
+    }
+
+    async function cargarDatosSistema() {
+      if (ISANVI_STATE.modoOperacion === "prueba_local") {
+        ISANVI_STATE.datos = filtrarDatosPorPermisosDemo(DEMO_SEED);
+        ISANVI_STATE.colaOfflineCount = (await obtenerColaOffline()).length;
+        return;
+      }
+      const sb = ISANVI_STATE.supabase;
+      const [emp, suc, cli, dir, prod, pe, ped, cong, cxc, gas, doc, rec, noti] = await Promise.all([
+        sb.from("empresas").select("*"),
+        sb.from("sucursales").select("*"),
+        sb.from("clientes").select("*").order("created_at", { ascending: false }),
+        sb.from("direcciones").select("*"),
+        sb.from("productos").select("*").order("es_estrella", { ascending: false }),
+        sb.from("precios_especiales").select("*"),
+        sb.from("pedidos").select("*").order("created_at", { ascending: false }),
+        sb.from("congeladores").select("*"),
+        sb.from("cuentas_por_cobrar").select("*"),
+        sb.from("gastos").select("*").order("fecha", { ascending: false }),
+        sb.from("documentos").select("*").order("created_at", { ascending: false }),
+        sb.from("reclamos_devoluciones").select("*").order("created_at", { ascending: false }),
+        sb.from("notificaciones").select("*").order("created_at", { ascending: false }).limit(25)
+      ]);
+      ISANVI_STATE.datos.empresas = emp.data || [];
+      ISANVI_STATE.datos.sucursales = suc.data || [];
+      ISANVI_STATE.datos.clientes = cli.data || [];
+      ISANVI_STATE.datos.direcciones = dir.data || [];
+      ISANVI_STATE.datos.productos = prod.data || [];
+      ISANVI_STATE.datos.preciosEspeciales = pe.data || [];
+      ISANVI_STATE.datos.pedidos = ped.data || [];
+      ISANVI_STATE.datos.congeladores = cong.data || [];
+      ISANVI_STATE.datos.cuentasCobrar = cxc.data || [];
+      ISANVI_STATE.datos.gastos = gas.data || [];
+      ISANVI_STATE.datos.documentos = doc.data || [];
+      ISANVI_STATE.datos.reclamos = rec.data || [];
+      ISANVI_STATE.datos.notificaciones = noti.data || [];
+
+      if (ISANVI_STATE.rol === "admin_isanvi") {
+        const [mov, aud, conv, vinc] = await Promise.all([
+          sb.from("movimientos_inventario").select("*").order("created_at", { ascending: false }).limit(50),
+          sb.from("auditoria").select("*").order("created_at", { ascending: false }).limit(50),
+          sb.from("conversaciones").select("*").order("updated_at", { ascending: false }).limit(30),
+          sb.from("solicitudes_vinculacion").select("*").eq("estado", "pendiente")
+        ]);
+        ISANVI_STATE.datos.movimientos = mov.data || [];
+        ISANVI_STATE.datos.auditoria = aud.data || [];
+        ISANVI_STATE.datos.conversaciones = conv.data || [];
+        ISANVI_STATE.datos.vinculaciones = vinc.data || [];
+      }
+      ISANVI_STATE.colaOfflineCount = (await obtenerColaOffline()).length;
+    }
+
+    function obtenerPrecioAplicable(productoId, clienteId) {
+      const prod = ISANVI_STATE.datos.productos.find((p) => p.id === productoId);
+      if (!prod) return 0;
+      const cli = ISANVI_STATE.datos.clientes.find((c) => c.id === clienteId);
+      const esp = ISANVI_STATE.datos.preciosEspeciales.find((pe) =>
+        pe.producto_id === productoId && ((cli?.empresa_id && pe.empresa_id === cli.empresa_id) || pe.cliente_id === clienteId)
+      );
+      return Number(esp ? esp.precio_especial : prod.precio_base);
+    }
+
+    async function crearClienteCRM(payload) {
+      if (ISANVI_STATE.modoOperacion === "supabase_real") {
+        const { data, error } = await ISANVI_STATE.supabase.from("clientes").insert({
+          nombre_razon_social: payload.nombre, tipo: payload.tipo, empresa_id: payload.empresaId || null,
+          ruc_ci: payload.ruc, whatsapp: payload.whatsapp, telefono: payload.whatsapp, email: payload.email
+        }).select().single();
+        if (error) throw error;
+        await ISANVI_STATE.supabase.from("direcciones").insert({
+          cliente_id: data.id, alias: "Principal", direccion_texto: payload.direccion, es_principal: true
+        });
+      } else {
+        const id = "cli-" + Date.now();
+        DEMO_SEED.clientes.unshift({
+          id, tipo: payload.tipo, empresa_id: payload.empresaId || null, sucursal_id: null,
+          nombre_razon_social: payload.nombre, ruc_ci: payload.ruc, whatsapp: payload.whatsapp,
+          email: payload.email, clasificacion_auto: "nuevo", frecuencia: "Nuevo", direccion: payload.direccion, tiene_congelador: false
+        });
+        ISANVI_STATE.crmClienteSeleccionadoId = id;
+      }
+      await cargarDatosSistema();
+    }
+
+    async function fusionarDuplicados(clienteOrigenId, clienteDestinoId) {
+      if (ISANVI_STATE.modoOperacion === "supabase_real") {
+        await ISANVI_STATE.supabase.from("pedidos").update({ cliente_id: clienteDestinoId }).eq("cliente_id", clienteOrigenId);
+        await ISANVI_STATE.supabase.from("cuentas_por_cobrar").update({ cliente_id: clienteDestinoId }).eq("cliente_id", clienteOrigenId);
+        await ISANVI_STATE.supabase.from("clientes").update({ estado: "fusionado", fusionado_en_id: clienteDestinoId }).eq("id", clienteOrigenId);
+      } else {
+        DEMO_SEED.pedidos.forEach((p) => { if (p.cliente_id === clienteOrigenId) p.cliente_id = clienteDestinoId; });
+        DEMO_SEED.clientes = DEMO_SEED.clientes.filter((c) => c.id !== clienteOrigenId);
+        DEMO_SEED.auditoria.unshift({ id: "aud-" + Date.now(), accion: "FUSION_CRM", tabla_afectada: "clientes", origen: "ui", created_at: new Date().toISOString() });
+      }
+      await cargarDatosSistema();
+    }
+
+    async function aplicarMovimientoInventario(payload) {
+      const key = "mov-" + crypto.randomUUID();
+      if (ISANVI_STATE.modoOperacion === "supabase_real") {
+        const { error } = await ISANVI_STATE.supabase.rpc("fn_registrar_movimiento_inventario", {
+          p_producto_id: payload.productoId, p_tipo: payload.tipo, p_cantidad: payload.cantidad,
+          p_motivo: payload.motivo, p_idempotency_key: key
+        });
+        if (error) throw error;
+      } else {
+        const prod = DEMO_SEED.productos.find((p) => p.id === payload.productoId);
+        if (!prod) throw new Error("Producto no encontrado");
+        const prev = prod.stock_actual;
+        if (payload.tipo === "entrada_compra" || payload.tipo === "devolucion") prod.stock_actual += payload.cantidad;
+        else if (payload.tipo === "ajuste") prod.stock_actual = payload.cantidad;
+        DEMO_SEED.movimientos.unshift({
+          id: key, producto_nombre: prod.nombre, tipo: payload.tipo, cantidad: payload.cantidad,
+          stock_anterior: prev, stock_nuevo: prod.stock_actual, motivo: payload.motivo, created_at: new Date().toISOString()
+        });
+      }
+      await cargarDatosSistema();
+    }
+
+    async function crearPedidoReal(payload) {
+      const prod = ISANVI_STATE.datos.productos.find((p) => p.id === payload.productoId);
+      if (!prod) throw new Error("Producto inválido");
+      const precioUnit = obtenerPrecioAplicable(prod.id, payload.clienteId);
+      const subtotal = Number((precioUnit * payload.cantidad).toFixed(2));
+      const iva = Number((subtotal * (ISANVI_CONFIG.empresa.ivaDefectoPct / 100)).toFixed(2));
+      const total = Number((subtotal + iva).toFixed(2));
+
+      if (ISANVI_STATE.modoOperacion === "supabase_real") {
+        const cli = ISANVI_STATE.datos.clientes.find((c) => c.id === payload.clienteId);
+        const { data: ped, error } = await ISANVI_STATE.supabase.from("pedidos").insert({
+          cliente_id: payload.clienteId, empresa_id: cli?.empresa_id ?? ISANVI_STATE.empresaId,
+          sucursal_id: payload.sucursalId || cli?.sucursal_id || ISANVI_STATE.sucursalId,
+          direccion_texto_snapshot: payload.direccion, metodo_pago_previsto: payload.metodoPago,
+          subtotal, iva_pct: ISANVI_CONFIG.empresa.ivaDefectoPct, iva_monto: iva, total,
+          estado: "pendiente_confirmacion", creado_por: ISANVI_STATE.usuario?.id
+        }).select().single();
+        if (error) throw error;
+        await ISANVI_STATE.supabase.from("pedido_detalles").insert({
+          pedido_id: ped.id, producto_id: prod.id, cantidad: payload.cantidad,
+          precio_unitario_aplicado: precioUnit, costo_unitario_momento: prod.costo_promedio, subtotal
+        });
+        await ISANVI_STATE.supabase.from("cuentas_por_cobrar").insert({
+          cliente_id: payload.clienteId, empresa_id: ped.empresa_id, sucursal_id: ped.sucursal_id, pedido_id: ped.id, monto_original: total
+        });
+      } else {
+        const cli = DEMO_SEED.clientes.find((c) => c.id === payload.clienteId);
+        const id = "ped-" + Date.now();
+        const num = "#" + Math.floor(12550 + Math.random() * 400);
+        DEMO_SEED.pedidos.unshift({
+          id, numero_pedido: num, cliente_id: payload.clienteId, empresa_id: cli?.empresa_id ?? ISANVI_STATE.empresaId,
+          sucursal_id: payload.sucursalId || cli?.sucursal_id || ISANVI_STATE.sucursalId,
+          producto_nombre: `${prod.nombre} (${payload.cantidad})`, cantidad: payload.cantidad,
+          total, estado: "pendiente_confirmacion", metodo_pago_previsto: payload.metodoPago,
+          direccion_texto_snapshot: payload.direccion, lat_entrega: -2.175, lng_entrega: -79.90,
+          rutero_confirmado: false, cliente_confirmado: false, created_at: new Date().toISOString().slice(0, 10)
+        });
+        DEMO_SEED.cuentasCobrar.unshift({
+          id: "cxc-" + Date.now(), cliente_id: payload.clienteId, empresa_id: cli?.empresa_id ?? ISANVI_STATE.empresaId,
+          numero_pedido: num, monto_original: total, monto_pagado: 0, saldo_pendiente: total, estado: "pendiente", fecha_vencimiento: "2026-12-05"
+        });
+      }
+      await cargarDatosSistema();
+    }
+
+    async function cambiarEstadoPedido(pedidoId, nuevoEstado) {
+      if (ISANVI_STATE.modoOperacion === "supabase_real") {
+        await ISANVI_STATE.supabase.from("pedidos").update({ estado: nuevoEstado }).eq("id", pedidoId);
+      } else {
+        const p = DEMO_SEED.pedidos.find((x) => x.id === pedidoId);
+        if (p) p.estado = nuevoEstado;
+      }
+      await cargarDatosSistema();
+    }
+
+    async function confirmarEntregaEtapa(pedidoId, etapa, fallida = false, obs = "") {
+      if (etapa === "rutero") {
+        const key = "ent-" + pedidoId + "-rutero";
+        if (!navigator.onLine) {
+          await encolarEntregaOffline({
+            idempotency_key: key, pedido_id: pedidoId, rutero_id: ISANVI_STATE.ruteroId,
+            lat: ISANVI_STATE.ubicacionRuteroActual.lat, lng: ISANVI_STATE.ubicacionRuteroActual.lng,
+            observacion: obs || "Sin conexión", fallida
+          });
+          ISANVI_STATE.colaOfflineCount = (await obtenerColaOffline()).length;
+          return { offline: true };
+        }
+        if (ISANVI_STATE.modoOperacion === "supabase_real") {
+          await ISANVI_STATE.supabase.from("entregas").upsert({
+            pedido_id: pedidoId, rutero_id: ISANVI_STATE.ruteroId,
+            rutero_lat: ISANVI_STATE.ubicacionRuteroActual.lat, rutero_lng: ISANVI_STATE.ubicacionRuteroActual.lng,
+            observacion_rutero: obs, estado_entrega: fallida ? "fallida" : "entregado_rutero", idempotency_key: key
+          }, { onConflict: "idempotency_key" });
+          await ISANVI_STATE.supabase.from("pedidos").update({ estado: fallida ? "entrega_fallida" : "entregado_por_rutero" }).eq("id", pedidoId);
+        } else {
+          const p = DEMO_SEED.pedidos.find((x) => x.id === pedidoId);
+          if (p) { p.estado = fallida ? "entrega_fallida" : "entregado_por_rutero"; p.rutero_confirmado = !fallida; }
+        }
+      } else if (etapa === "cliente") {
+        if (ISANVI_STATE.modoOperacion === "supabase_real") {
+          await ISANVI_STATE.supabase.from("entregas").update({
+            confirmado_cliente_at: new Date().toISOString(), confirmado_cliente_por: ISANVI_STATE.usuario?.id, estado_entrega: "confirmado_cliente"
+          }).eq("pedido_id", pedidoId);
+          await ISANVI_STATE.supabase.from("pedidos").update({ estado: "recibido_por_cliente" }).eq("id", pedidoId);
+        } else {
+          const p = DEMO_SEED.pedidos.find((x) => x.id === pedidoId);
+          if (p) { p.estado = "recibido_por_cliente"; p.cliente_confirmado = true; }
+        }
+      }
+      await cargarDatosSistema();
+      return { offline: false };
+    }
+
+    async function optimizarRutaOSRM() {
+      const paradas = ISANVI_STATE.datos.pedidos.filter((p) => p.lat_entrega && p.lng_entrega && !["recibido_por_cliente", "cancelado"].includes(p.estado));
+      if (paradas.length === 0) return { mensaje: "No hay paradas pendientes con coordenadas." };
+      const origen = ISANVI_STATE.ubicacionRuteroActual;
+      const coords = [`${origen.lng},${origen.lat}`, ...paradas.map((p) => `${p.lng_entrega},${p.lat_entrega}`)].join(";");
+      const resp = await fetch(`${ISANVI_CONFIG.apiPublica.osrmPublicoPruebas}/trip/v1/driving/${coords}?source=first&roundtrip=false&geometries=geojson&overview=full`);
+      if (!resp.ok) throw new Error("OSRM no respondió.");
+      const data = await resp.json();
+      const trip = data.trips?.[0];
+      return {
+        distanciaKm: ((trip?.distance || 0) / 1000).toFixed(2),
+        duracionMin: Math.round((trip?.duration || 0) / 60),
+        geometry: trip?.geometry || null
+      };
+    }
+
+    async function registrarPagoCuenta(cxcId, monto, metodo, ref) {
+      if (ISANVI_STATE.modoOperacion === "supabase_real") {
+        const cxc = ISANVI_STATE.datos.cuentasCobrar.find((c) => c.id === cxcId);
+        const { error } = await ISANVI_STATE.supabase.from("pagos").insert({
+          tipo: "cobro_cliente", cuenta_cobrar_id: cxcId, cliente_id: cxc?.cliente_id,
+          pedido_id: cxc?.pedido_id, metodo, monto, referencia_bancaria: ref,
+          conciliado: metodo === "efectivo", registrado_por: ISANVI_STATE.usuario?.id
+        });
+        if (error) throw error;
+      } else {
+        const cxc = DEMO_SEED.cuentasCobrar.find((c) => c.id === cxcId);
+        if (cxc) {
+          cxc.monto_pagado = Number((cxc.monto_pagado + monto).toFixed(2));
+          cxc.saldo_pendiente = Math.max(0, Number((cxc.monto_original - cxc.monto_pagado).toFixed(2)));
+          cxc.estado = cxc.saldo_pendiente === 0 ? "pagado" : "parcialmente_pagado";
+        }
+      }
+      await cargarDatosSistema();
+    }
+
+    async function consultarAsistenteIA(mensaje) {
+      if (ISANVI_STATE.modoOperacion === "supabase_real" && ISANVI_STATE.supabase) {
+        const { data: sess } = await ISANVI_STATE.supabase.auth.getSession();
+        const url = localStorage.getItem("isanvi_supa_url") || ISANVI_CONFIG.apiPublica.supabaseUrl;
+        const resp = await fetch(url + ISANVI_CONFIG.apiPublica.edgeFunctionsPath + "/ai-assistant", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (sess?.session?.access_token || "") },
+          body: JSON.stringify({ message: mensaje })
+        });
+        return await resp.json();
+      }
+      const peds = ISANVI_STATE.datos.pedidos;
+      const total = peds.reduce((s, p) => s + Number(p.total || 0), 0);
+      const cxc = ISANVI_STATE.datos.cuentasCobrar.reduce((s, c) => s + Number(c.saldo_pendiente || 0), 0);
+      const maracu = ISANVI_STATE.datos.productos.find((p) => p.nombre === "MaracuMango");
+      return {
+        reply: `[Asistente Local — Rol: ${ISANVI_STATE.rol}] Pedidos visibles: ${peds.length} ($${total.toFixed(2)}). Stock MaracuMango: ${maracu ? maracu.stock_actual : 0}. Cartera por cobrar visible: $${cxc.toFixed(2)}.`
+      };
+    }
+
+    async function calcularHashSha256(file) {
+      const buf = await file.arrayBuffer();
+      const digest = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function exportarExcelPedidos() {
+      const filas = ISANVI_STATE.datos.pedidos.map((p) => ({
+        Pedido: p.numero_pedido, Estado: p.estado, Total_USD: p.total,
+        Metodo_Pago: p.metodo_pago_previsto, Direccion: p.direccion_texto_snapshot, Fecha: p.created_at
+      }));
+      const ws = XLSX.utils.json_to_sheet(filas);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "ISANVI");
+      XLSX.writeFile(wb, `ISANVI-${ISANVI_STATE.rol}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function exportarPdfFinanzas() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(14);
+      doc.text("HELADOS ISANVI — Reporte Autorizado", 14, 18);
+      doc.setFontSize(10);
+      doc.text(`Rol: ${ISANVI_STATE.rol} | Fecha: ${new Date().toLocaleDateString()}`, 14, 26);
+      let y = 36;
+      ISANVI_STATE.datos.pedidos.slice(0, 25).forEach((p) => {
+        doc.text(`${p.numero_pedido} | ${p.estado} | $${Number(p.total).toFixed(2)}`, 14, y);
+        y += 7;
+      });
+      doc.save(`ISANVI-Reporte-${new Date().toISOString().slice(0, 10)}.pdf`);
+    }
+
+    /* ------------------------------------------------------------------------
+       (c) FUNCIONES DE RENDERIZADO (Actualización pura de DOM sin lógica DB)
+       ------------------------------------------------------------------------ */
+    function renderizarMenuPorRol() {
+      const menus = {
+        admin_isanvi: [
+          ["dash", "Dashboard", "⌂"], ["crm", "Clientes / CRM", "◎"], ["cat", "Catálogo", "✦"],
+          ["ped", "Pedidos", "▤"], ["rut", "Rutas y Entregas", "⚑"], ["cong", "Congeladores", "❄"],
+          ["fin", "Contabilidad / Finanzas", "$"], ["doc", "Documentos / OCR", "◧"], ["cht", "IA Asistente", "◈"],
+          ["aud", "Reportes y Auditoría", "⚙"]
+        ],
+        rutero: [["rut", "Rutas y Entregas", "⚑"], ["cong", "Congeladores", "❄"], ["cht", "IA Asistente", "◈"]],
+        cliente: [["cli", "Mi Portal ISANVI", "⌂"], ["cht", "IA Asistente", "◈"], ["aud", "Mis Reclamos", "⚙"]],
+        empresa_admin: [["emp", "Portal Corporativo", "◎"], ["ped", "Pedidos Sucursales", "▤"], ["cht", "IA Asistente", "◈"], ["aud", "Reclamos", "⚙"]],
+        sucursal_user: [["emp", "Mi Sucursal", "◎"], ["ped", "Mis Pedidos", "▤"], ["cht", "IA Asistente", "◈"], ["aud", "Reclamos", "⚙"]]
+      };
+      const items = menus[ISANVI_STATE.rol] || menus.cliente;
+      document.getElementById("isanvi-menu-principal").innerHTML = items.map(([mod, lbl, ico]) =>
+        `<button class="isanvi-nav-btn ${ISANVI_STATE.moduloActivo === mod ? "isanvi-nav-btn-activo" : ""}" data-nav-mod="${mod}" type="button"><i class="isanvi-nav-ico">${ico}</i><span>${escHtml(lbl)}</span></button>`
+      ).join("");
+    }
+
+    function mostrarModulo(mod) {
+      ISANVI_STATE.moduloActivo = mod;
+      const titulos = {
+        dash: "Panel ISANVI", crm: "CRM - Clientes y Pedidos", cat: "Catálogo de Productos",
+        ped: "Gestión de Pedidos", rut: "Logística y Rutas", cong: "Congeladores y Equipos",
+        fin: "Contabilidad y Finanzas", doc: "Facturas y OCR", cht: "IA Asistente y WhatsApp",
+        cli: "Portal del Cliente", emp: "Portal Corporativo", aud: "Incidencias, Alertas y Auditoría"
+      };
+      document.querySelectorAll("[data-modulo]").forEach((sec) => {
+        if (sec.id !== "auth-modulo-contenedor") sec.classList.toggle("isanvi-oculto", sec.dataset.modulo !== mod);
+      });
+      document.getElementById("isanvi-titulo-modulo-activo").textContent = titulos[mod] || "Panel ISANVI";
+      renderizarMenuPorRol();
+      if (mod === "rut") setTimeout(renderizarMapaLeaflet, 80);
+    }
+
+    function renderizarDashboard() {
+      const d = ISANVI_STATE.datos;
+      const empSel = document.getElementById("dash-filtro-empresa");
+      if (empSel.options.length <= 1) {
+        d.empresas.forEach((e) => {
+          const opt = document.createElement("option"); opt.value = e.id; opt.textContent = e.nombre_comercial; empSel.appendChild(opt);
+        });
+      }
+      const empFiltro = empSel.value;
+      const peds = d.pedidos.filter((p) => !empFiltro || p.empresa_id === empFiltro);
+      const ventas = peds.reduce((s, p) => s + Number(p.total || 0), 0);
+      const pendientes = peds.filter((p) => !["recibido_por_cliente", "cancelado"].includes(p.estado)).length;
+      const invPct = d.productos.length
+        ? Math.min(100, Math.round((d.productos.filter((p) => p.stock_actual > p.stock_minimo).length / d.productos.length) * 100))
+        : 0;
+
+      document.getElementById("dash-kpis-grid").innerHTML = `
+        <div class="isanvi-kpi-card isanvi-kpi-azul"><div class="isanvi-kpi-ico">↗</div><div><div class="isanvi-kpi-label">Ventas del período</div><div class="isanvi-kpi-valor">$ ${ventas.toFixed(2)}</div><div class="isanvi-kpi-sub">${peds.length} pedidos</div></div></div>
+        <div class="isanvi-kpi-card isanvi-kpi-verde"><div class="isanvi-kpi-ico">🛒</div><div><div class="isanvi-kpi-label">Pedidos pendientes</div><div class="isanvi-kpi-valor">${pendientes}</div><div class="isanvi-kpi-sub">En operación</div></div></div>
+        <div class="isanvi-kpi-card isanvi-kpi-morado"><div class="isanvi-kpi-ico">👥</div><div><div class="isanvi-kpi-label">Clientes activos</div><div class="isanvi-kpi-valor">${d.clientes.length}</div><div class="isanvi-kpi-sub">${d.empresas.length} corporativos</div></div></div>
+        <div class="isanvi-kpi-card isanvi-kpi-naranja"><div class="isanvi-kpi-ico">📦</div><div><div class="isanvi-kpi-label">Inventario óptimo</div><div class="isanvi-kpi-valor">${invPct}%</div><div class="isanvi-kpi-sub">Congeladores: ${d.congeladores.length}</div></div></div>
+      `;
+
+      const feed = [
+        ...peds.slice(0, 2).map((p) => ({ cls: "isanvi-feed-azul", ico: "🛒", txt: `Pedido ${p.numero_pedido}`, sub: `${p.estado} · $${Number(p.total).toFixed(2)}` })),
+        ...d.clientes.slice(0, 1).map((c) => ({ cls: "isanvi-feed-morado", ico: "👤", txt: `Cliente: ${c.nombre_razon_social}`, sub: c.clasificacion_auto })),
+        ...d.documentos.slice(0, 1).map((doc) => ({ cls: "isanvi-feed-navy", ico: "📄", txt: `Documento ${doc.nombre_archivo}`, sub: doc.ocr_estado }))
+      ];
+      document.getElementById("dash-actividad-reciente").innerHTML = feed.map((f) => `
+        <div class="isanvi-feed-item">
+          <div class="isanvi-feed-ico ${f.cls}">${f.ico}</div>
+          <div><strong>${escHtml(f.txt)}</strong><div class="isanvi-texto-sec">${escHtml(f.sub)}</div></div>
+        </div>`).join("");
+
+      const maracu = d.productos.find((p) => p.es_estrella || p.nombre === "MaracuMango");
+      document.getElementById("dash-maracumango-metricas").textContent = maracu
+        ? `MaracuMango (Estrella): Stock ${maracu.stock_actual} unid. · $${Number(maracu.precio_base).toFixed(2)}`
+        : "MaracuMango activo";
+
+      const ctx = document.getElementById("dash-canvas-ventas");
+      if (ctx && window.Chart) {
+        if (ISANVI_STATE.graficoVentas) ISANVI_STATE.graficoVentas.destroy();
+        const modoGraf = document.getElementById("dash-select-periodo-chart").value;
+        const labels = modoGraf === "productos" ? d.productos.map((p) => p.nombre) : ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+        const vals = modoGraf === "productos" ? d.productos.map((p) => p.stock_actual) : peds.slice(0, 7).reverse().map((p) => Number(p.total || 0));
+        ISANVI_STATE.graficoVentas = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [{
+              label: modoGraf === "productos" ? "Stock por Sabor" : "Ventas ($)",
+              data: vals.length ? vals : [0],
+              borderColor: "#1565C0",
+              backgroundColor: "rgba(30, 156, 230, 0.16)",
+              fill: true,
+              tension: 0.35,
+              pointRadius: 4,
+              pointBackgroundColor: "#1565C0"
+            }]
+          }
+        });
+      }
+    }
+
+    function renderizarCRM() {
+      const empSel = document.getElementById("crm-cli-empresa");
+      if (empSel.options.length <= 1) {
+        ISANVI_STATE.datos.empresas.forEach((e) => {
+          const opt = document.createElement("option"); opt.value = e.id; opt.textContent = e.nombre_comercial; empSel.appendChild(opt);
+        });
+      }
+      document.getElementById("crm-vinculaciones-count").textContent = String(ISANVI_STATE.datos.vinculaciones.length);
+
+      const cli = ISANVI_STATE.datos.clientes.find((c) => c.id === ISANVI_STATE.crmClienteSeleccionadoId) || ISANVI_STATE.datos.clientes[0];
+      if (cli) {
+        const pedsCli = ISANVI_STATE.datos.pedidos.filter((p) => p.cliente_id === cli.id);
+        const totalCli = pedsCli.reduce((s, p) => s + Number(p.total || 0), 0);
+        const ultFecha = pedsCli[0]?.created_at || "-";
+        const congCli = ISANVI_STATE.datos.congeladores.filter((g) => g.cliente_id === cli.id);
+
+        document.getElementById("crm-ficha-identidad").innerHTML = `
+          <div class="isanvi-crm-perfil-box">
+            <div class="isanvi-crm-avatar-emp">🏢</div>
+            <div>
+              <h3>${escHtml(cli.nombre_razon_social)}</h3>
+              <div class="isanvi-texto-sec">${escHtml(cli.tipo)} · RUC: ${escHtml(cli.ruc_ci || "-")}</div>
+              <div class="isanvi-texto-sec">${escHtml(cli.email || "-")} · ${escHtml(cli.whatsapp || "-")}</div>
+              <span class="isanvi-badge isanvi-badge-verde">● Activo</span>
+            </div>
+          </div>`;
+
+        document.getElementById("crm-ficha-minikpis").innerHTML = `
+          <div class="isanvi-minikpi isanvi-minikpi-azul"><div>Total Pedidos</div><div class="isanvi-minikpi-num">${pedsCli.length}</div></div>
+          <div class="isanvi-minikpi isanvi-minikpi-verde"><div>Compras</div><div class="isanvi-minikpi-num">$ ${totalCli.toFixed(2)}</div></div>
+          <div class="isanvi-minikpi isanvi-minikpi-morado"><div>Último Pedido</div><div class="isanvi-minikpi-num">${escHtml(String(ultFecha).slice(0, 10))}</div></div>
+          <div class="isanvi-minikpi isanvi-minikpi-naranja"><div>Frecuencia</div><div class="isanvi-minikpi-num">${escHtml(cli.frecuencia || cli.clasificacion_auto)}</div></div>
+        `;
+
+        const tab = ISANVI_STATE.crmTabActiva;
+        let tabHtml = "";
+        if (tab === "resumen" || tab === "pedidos") {
+          tabHtml = `<table class="isanvi-tabla"><thead><tr><th>Fecha</th><th>Pedido #</th><th>Productos</th><th>Total</th><th>Estado</th></tr></thead><tbody>
+            ${pedsCli.map((p) => `<tr><td>${escHtml(String(p.created_at).slice(0, 10))}</td><td>${escHtml(p.numero_pedido)}</td><td>${escHtml(p.producto_nombre || "-")}</td><td>$ ${Number(p.total).toFixed(2)}</td><td><span class="isanvi-badge isanvi-badge-verde">${escHtml(p.estado)}</span></td></tr>`).join("")}
+          </tbody></table>`;
+        } else if (tab === "facturas") {
+          const cxc = ISANVI_STATE.datos.cuentasCobrar.filter((c) => c.cliente_id === cli.id);
+          tabHtml = `<table class="isanvi-tabla"><thead><tr><th>Pedido</th><th>Original</th><th>Saldo</th><th>Estado</th></tr></thead><tbody>
+            ${cxc.map((c) => `<tr><td>${escHtml(c.numero_pedido)}</td><td>$${Number(c.monto_original).toFixed(2)}</td><td>$${Number(c.saldo_pendiente).toFixed(2)}</td><td>${escHtml(c.estado)}</td></tr>`).join("")}
+          </tbody></table>`;
+        } else {
+          const sucs = ISANVI_STATE.datos.sucursales.filter((s) => s.empresa_id === cli.empresa_id);
+          tabHtml = `<table class="isanvi-tabla"><thead><tr><th>Código</th><th>Sucursal</th><th>Dirección</th></tr></thead><tbody>
+            ${sucs.map((s) => `<tr><td>${escHtml(s.codigo)}</td><td>${escHtml(s.nombre)}</td><td>${escHtml(s.direccion)}</td></tr>`).join("")}
+          </tbody></table>`;
+        }
+        document.getElementById("crm-tab-contenido").innerHTML = tabHtml;
+
+        const tieneCong = congCli.length > 0 || cli.tiene_congelador;
+        document.getElementById("crm-estado-congelador").innerHTML = `
+          <span class="isanvi-badge ${tieneCong ? "isanvi-badge-verde" : "isanvi-badge-naranja"}">${tieneCong ? "❄ ✔ Sí tiene (" + congCli.length + ")" : "Sin congelador asignado"}</span>
+          <svg class="isanvi-congelador-svg" viewBox="0 0 140 90" aria-label="Congelador ISANVI">
+            <rect x="12" y="14" width="116" height="62" rx="6" fill="#E3F2FD" stroke="#60768F" stroke-width="3" />
+            <rect x="10" y="10" width="120" height="12" rx="3" fill="#FFFFFF" stroke="#60768F" stroke-width="2" />
+            <rect x="26" y="76" width="10" height="8" fill="#546E7A" />
+            <rect x="104" y="76" width="10" height="8" fill="#546E7A" />
+          </svg>
+        `;
+      }
+
+      const busq = (document.getElementById("crm-input-buscar").value || "").toLowerCase();
+      const clas = document.getElementById("crm-filtro-clasificacion").value;
+      const lista = ISANVI_STATE.datos.clientes.filter((c) => {
+        const okB = !busq || (c.nombre_razon_social + " " + (c.ruc_ci || "") + " " + (c.whatsapp || "")).toLowerCase().includes(busq);
+        const okC = !clas || c.clasificacion_auto === clas;
+        return okB && okC;
+      });
+      document.getElementById("crm-lista-clientes").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Nombre / Razón Social</th><th>Tipo</th><th>RUC</th><th>WhatsApp</th><th>Clasificación</th><th>Acción</th></tr></thead>
+          <tbody>${lista.map((c) => `
+            <tr>
+              <td><strong>${escHtml(c.nombre_razon_social)}</strong></td><td>${escHtml(c.tipo)}</td><td>${escHtml(c.ruc_ci || "-")}</td>
+              <td>${escHtml(c.whatsapp || "-")}</td><td><span class="isanvi-badge">${escHtml(c.clasificacion_auto)}</span></td>
+              <td><button class="isanvi-btn isanvi-btn-secundario" data-crm-ver="${escHtml(c.id)}" type="button">Seleccionar Ficha</button></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    function renderizarCatalogo() {
+      const busq = (document.getElementById("cat-input-buscar").value || "").toLowerCase();
+      const prods = ISANVI_STATE.datos.productos.filter((p) => !busq || p.nombre.toLowerCase().includes(busq));
+      document.getElementById("cat-grid-productos").innerHTML = prods.map((p) => `
+        <article class="isanvi-producto-card ${p.es_estrella ? "isanvi-producto-card-estrella" : ""}">
+          ${p.imagen_url
+            ? `<img class="isanvi-foto-real" src="${escHtml(p.imagen_url)}" alt="${escHtml(p.nombre)}" />`
+            : generarSvgEmpaque(p.tema, p.nombre)}
+          <div class="isanvi-prod-titulo">${escHtml(p.nombre)}</div>
+          ${p.presentacion ? `<div class="isanvi-prod-meta">${escHtml(p.presentacion)}</div>` : ""}
+          ${p.descripcion ? `<div class="isanvi-prod-meta">${escHtml(p.descripcion)}</div>` : ""}
+          ${p.sabores ? `<div class="isanvi-prod-meta"><strong>Sabores:</strong> ${escHtml(p.sabores)}</div>` : ""}
+          <div class="isanvi-prod-meta">Stock: <strong>${p.stock_actual}</strong></div>
+          <div class="isanvi-prod-precio">$ ${Number(p.precio_base).toFixed(2)}</div>
+          <button class="isanvi-btn isanvi-btn-primario isanvi-btn-full" data-cat-agregar="${escHtml(p.id)}" type="button">Agregar</button>
+        </article>`).join("");
+
+      const pOpts = ISANVI_STATE.datos.productos.map((p) => `<option value="${escHtml(p.id)}">${escHtml(p.nombre)} (Stock: ${p.stock_actual})</option>`).join("");
+      document.getElementById("cat-mov-producto").innerHTML = pOpts;
+      document.getElementById("cat-pe-producto").innerHTML = pOpts;
+      document.getElementById("cat-pe-empresa").innerHTML = ISANVI_STATE.datos.empresas.map((e) => `<option value="${escHtml(e.id)}">${escHtml(e.nombre_comercial)}</option>`).join("");
+
+      document.getElementById("cat-tabla-movimientos").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Tipo</th><th>Cantidad</th><th>Stock Nuevo</th><th>Motivo</th><th>Fecha</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.movimientos.map((m) => `<tr><td>${escHtml(m.tipo)}</td><td>${m.cantidad}</td><td>${m.stock_nuevo}</td><td>${escHtml(m.motivo)}</td><td>${escHtml(m.created_at)}</td></tr>`).join("")}</tbody>
+        </table>`;
+    }
+
+    function renderizarPedidos() {
+      const selEst = document.getElementById("ped-filtro-estado");
+      if (selEst.options.length <= 1) {
+        ISANVI_CONFIG.estadosPedido.forEach((e) => {
+          const opt = document.createElement("option"); opt.value = e; opt.textContent = e; selEst.appendChild(opt);
+        });
+      }
+      const filtro = selEst.value;
+      const peds = ISANVI_STATE.datos.pedidos.filter((p) => !filtro || p.estado === filtro);
+      document.getElementById("ped-select-cliente").innerHTML = ISANVI_STATE.datos.clientes.map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.nombre_razon_social)}</option>`).join("");
+      document.getElementById("ped-select-producto").innerHTML = ISANVI_STATE.datos.productos.map((p) => `<option value="${escHtml(p.id)}">${escHtml(p.nombre)} ($${Number(p.precio_base).toFixed(2)})</option>`).join("");
+
+      document.getElementById("ped-tabla-pedidos").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Pedido #</th><th>Productos</th><th>Estado</th><th>Total</th><th>Etapa 1 (Rutero)</th><th>Etapa 2 (Cliente)</th><th>Acciones</th></tr></thead>
+          <tbody>${peds.map((p) => `
+            <tr>
+              <td><strong>${escHtml(p.numero_pedido)}</strong></td>
+              <td>${escHtml(p.producto_nombre || "-")}</td>
+              <td><span class="isanvi-badge">${escHtml(p.estado)}</span></td>
+              <td>$${Number(p.total).toFixed(2)}</td>
+              <td>${p.rutero_confirmado ? "✔ Entregado" : "Pendiente"}</td>
+              <td>${p.cliente_confirmado ? "✔ Recibido" : "Pendiente"}</td>
+              <td class="isanvi-acciones-celda">
+                ${p.estado === "pendiente_confirmacion" ? `<button class="isanvi-btn isanvi-btn-primario" data-ped-estado="${escHtml(p.id)}:confirmado" type="button">Confirmar</button>` : ""}
+                ${p.estado === "confirmado" ? `<button class="isanvi-btn isanvi-btn-celeste" data-ped-estado="${escHtml(p.id)}:asignado_a_rutero" type="button">Asignar Rutero</button>` : ""}
+                <button class="isanvi-btn isanvi-btn-secundario" data-ped-rutero="${escHtml(p.id)}" type="button">Entrega Rutero</button>
+                <button class="isanvi-btn isanvi-btn-verde" data-ped-cliente="${escHtml(p.id)}" type="button">Confirmar Cliente</button>
+              </td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    function renderizarMapaLeaflet() {
+      const el = document.getElementById("rut-mapa-leaflet");
+      if (!el || !window.L) return;
+      if (!ISANVI_STATE.mapaLeaflet) {
+        ISANVI_STATE.mapaLeaflet = L.map("rut-mapa-leaflet").setView([ISANVI_STATE.ubicacionRuteroActual.lat, ISANVI_STATE.ubicacionRuteroActual.lng], 12);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(ISANVI_STATE.mapaLeaflet);
+        ISANVI_STATE.capaMarcadores = L.layerGroup().addTo(ISANVI_STATE.mapaLeaflet);
+      }
+      ISANVI_STATE.mapaLeaflet.invalidateSize();
+      ISANVI_STATE.capaMarcadores.clearLayers();
+      L.circleMarker([ISANVI_STATE.ubicacionRuteroActual.lat, ISANVI_STATE.ubicacionRuteroActual.lng], { radius: 9, color: "#0B356D", fillColor: "#FFD600", fillOpacity: 1 })
+        .addTo(ISANVI_STATE.capaMarcadores).bindPopup("Rutero Activo");
+
+      const paradas = ISANVI_STATE.datos.pedidos.filter((p) => p.lat_entrega && p.lng_entrega);
+      const pts = [];
+      paradas.forEach((p, idx) => {
+        pts.push([p.lat_entrega, p.lng_entrega]);
+        L.marker([p.lat_entrega, p.lng_entrega]).addTo(ISANVI_STATE.capaMarcadores)
+          .bindPopup(`<b>#${idx + 1} ${escHtml(p.numero_pedido)}</b><br>${escHtml(p.direccion_texto_snapshot || "")}`);
+      });
+      if (pts.length > 1) L.polyline(pts, { color: "#1565C0", weight: 4, dashArray: "6 6" }).addTo(ISANVI_STATE.capaMarcadores);
+
+      document.getElementById("rut-lista-paradas").innerHTML = ISANVI_STATE.datos.pedidos.map((p, i) => `
+        <div class="isanvi-parada-item">
+          <div class="isanvi-hero-title-group">
+            <span class="isanvi-parada-num">${i + 1}</span>
+            <div>
+              <strong>${escHtml(p.numero_pedido)} · ${escHtml(p.direccion_texto_snapshot || "Sin dirección")}</strong>
+              <div class="isanvi-texto-sec">${escHtml(p.estado)}</div>
+            </div>
+          </div>
+          <div class="isanvi-acciones-celda">
+            <button class="isanvi-btn isanvi-btn-secundario" data-rut-subir="${i}" type="button">↑</button>
+            <button class="isanvi-btn isanvi-btn-secundario" data-rut-bajar="${i}" type="button">↓</button>
+            <button class="isanvi-btn isanvi-btn-verde" data-rut-entregar="${escHtml(p.id)}" type="button">✔</button>
+            <button class="isanvi-btn isanvi-btn-peligro" data-rut-fallida="${escHtml(p.id)}" type="button">✕</button>
+          </div>
+        </div>`).join("");
+
+      const completadas = ISANVI_STATE.datos.pedidos.filter((p) => ["entregado_por_rutero", "recibido_por_cliente"].includes(p.estado)).length;
+      const enCamino = ISANVI_STATE.datos.pedidos.filter((p) => p.estado === "en_camino").length;
+      document.getElementById("rut-stats-resumen").innerHTML = `
+        <div class="isanvi-ruta-stat">En camino<strong>${enCamino}/${ISANVI_STATE.datos.pedidos.length}</strong></div>
+        <div class="isanvi-ruta-stat">ETA vial<strong>OSRM</strong></div>
+        <div class="isanvi-ruta-stat">Completadas<strong>${completadas}</strong></div>
+      `;
+      document.getElementById("rut-offline-count").textContent = String(ISANVI_STATE.colaOfflineCount);
+    }
+
+    function renderizarCongeladores() {
+      document.getElementById("cong-select-cliente").innerHTML = `<option value="">Disponible en Bodega</option>` +
+        ISANVI_STATE.datos.clientes.map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.nombre_razon_social)}</option>`).join("");
+      document.getElementById("cong-mant-equipo").innerHTML = ISANVI_STATE.datos.congeladores
+        .map((g) => `<option value="${escHtml(g.id)}">${escHtml(g.codigo_equipo)} (${escHtml(g.estado)})</option>`).join("");
+      document.getElementById("cong-tabla-equipos").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Código</th><th>Serie</th><th>Estado</th><th>Cliente</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.congeladores.map((g) => `<tr><td>${escHtml(g.codigo_equipo)}</td><td>${escHtml(g.numero_serie || "-")}</td><td><span class="isanvi-badge">${escHtml(g.estado)}</span></td><td>${escHtml(g.cliente_id || "Bodega ISANVI")}</td></tr>`).join("")}</tbody>
+        </table>`;
+    }
+
+    function renderizarFinanzas() {
+      const ventas = ISANVI_STATE.datos.pedidos.reduce((s, p) => s + Number(p.total || 0), 0);
+      const cobrado = ISANVI_STATE.datos.cuentasCobrar.reduce((s, c) => s + Number(c.monto_pagado || 0), 0);
+      const pendiente = ISANVI_STATE.datos.cuentasCobrar.reduce((s, c) => s + Number(c.saldo_pendiente || 0), 0);
+      const gastos = ISANVI_STATE.datos.gastos.reduce((s, g) => s + Number(g.monto || 0), 0);
+
+      document.getElementById("fin-indicadores-resumen").innerHTML = `
+        <div class="isanvi-kpi-card isanvi-kpi-azul"><div class="isanvi-kpi-ico">$</div><div><div class="isanvi-kpi-label">Ventas Facturadas</div><div class="isanvi-kpi-valor">$ ${ventas.toFixed(2)}</div></div></div>
+        <div class="isanvi-kpi-card isanvi-kpi-verde"><div class="isanvi-kpi-ico">✔</div><div><div class="isanvi-kpi-label">Cobrado Real</div><div class="isanvi-kpi-valor">$ ${cobrado.toFixed(2)}</div></div></div>
+        <div class="isanvi-kpi-card isanvi-kpi-naranja"><div class="isanvi-kpi-ico">⏳</div><div><div class="isanvi-kpi-label">Cartera Pendiente</div><div class="isanvi-kpi-valor">$ ${pendiente.toFixed(2)}</div></div></div>
+        <div class="isanvi-kpi-card isanvi-kpi-morado"><div class="isanvi-kpi-ico">📉</div><div><div class="isanvi-kpi-label">Gastos / Utilidad Est.</div><div class="isanvi-kpi-valor">$ ${(ventas - gastos).toFixed(2)}</div></div></div>
+      `;
+
+      document.getElementById("fin-select-cxc").innerHTML = ISANVI_STATE.datos.cuentasCobrar
+        .filter((c) => Number(c.saldo_pendiente) > 0)
+        .map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.numero_pedido || c.id)} — Saldo: $${Number(c.saldo_pendiente).toFixed(2)}</option>`).join("");
+
+      document.getElementById("fin-cartera-cobrar").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Pedido</th><th>Original</th><th>Pagado</th><th>Saldo</th><th>Estado</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.cuentasCobrar.map((c) => `<tr><td>${escHtml(c.numero_pedido || c.pedido_id)}</td><td>$${Number(c.monto_original).toFixed(2)}</td><td>$${Number(c.monto_pagado).toFixed(2)}</td><td><strong>$${Number(c.saldo_pendiente).toFixed(2)}</strong></td><td>${escHtml(c.estado)}</td></tr>`).join("")}</tbody>
+        </table>`;
+
+      document.getElementById("fin-cuentas-pagar-gastos").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Categoría</th><th>Descripción</th><th>Monto</th><th>Fecha</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.gastos.map((g) => `
+            <tr>
+              <td>${escHtml(g.categoria)}</td><td>${escHtml(g.descripcion)}</td><td>$${Number(g.monto).toFixed(2)}</td>
+              <td>${escHtml(g.fecha)}</td><td><span class="isanvi-badge">${escHtml(g.estado)}</span></td>
+              <td>${g.estado === "pendiente_aprobacion" ? `<button class="isanvi-btn isanvi-btn-verde" data-gasto-aprobar="${escHtml(g.id)}" type="button">Aprobar</button>` : "Aprobado"}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    function renderizarDocumentos() {
+      document.getElementById("doc-bandeja-revision-humana").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Archivo</th><th>Tipo</th><th>Estado</th><th>Duplicado</th><th>Acción</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.documentos.map((d) => `
+            <tr>
+              <td>${escHtml(d.nombre_archivo)}</td><td>${escHtml(d.tipo)}</td>
+              <td><span class="isanvi-badge">${escHtml(d.ocr_estado)}</span></td>
+              <td>${d.posible_duplicado ? "Posible Duplicado" : "Único"}</td>
+              <td><button class="isanvi-btn isanvi-btn-primario" data-doc-revisar="${escHtml(d.id)}" type="button">Revisar</button></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    function renderizarChat() {
+      document.getElementById("cht-historial-mensajes").innerHTML = ISANVI_STATE.chatHistorial.map((m) => `
+        <div class="${m.rol === "user" ? "isanvi-msg-usr" : "isanvi-msg-ia"}">${escHtml(m.texto)}</div>
+      `).join("");
+      document.getElementById("cht-whatsapp-conversaciones").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Canal</th><th>Teléfono</th><th>Estado</th><th>Último Mensaje</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.conversaciones.map((c) => `<tr><td>${escHtml(c.canal)}</td><td>${escHtml(c.telefono_whatsapp || "-")}</td><td>${escHtml(c.estado)}</td><td>${escHtml(c.ultimo_mensaje || "-")}</td></tr>`).join("")}</tbody>
+        </table>`;
+    }
+
+    function renderizarPortalesClienteYCorporativo() {
+      document.getElementById("cli-catalogo-autorizado").innerHTML = ISANVI_STATE.datos.productos.map((p) => {
+        const precio = obtenerPrecioAplicable(p.id, ISANVI_STATE.clienteId);
+        return `
+        <article class="isanvi-producto-card ${p.es_estrella ? "isanvi-producto-card-estrella" : ""}">
+          ${p.imagen_url ? `<img class="isanvi-foto-real" src="${escHtml(p.imagen_url)}" alt="${escHtml(p.nombre)}" />` : generarSvgEmpaque(p.tema, p.nombre)}
+          <div class="isanvi-prod-titulo">${escHtml(p.nombre)}</div>
+          ${p.presentacion ? `<div class="isanvi-prod-meta">${escHtml(p.presentacion)}</div>` : ""}
+          ${p.descripcion ? `<div class="isanvi-prod-meta">${escHtml(p.descripcion)}</div>` : ""}
+          ${p.sabores ? `<div class="isanvi-prod-meta"><strong>Sabores:</strong> ${escHtml(p.sabores)}</div>` : ""}
+          <div class="isanvi-prod-precio">$ ${precio.toFixed(2)}</div>
+          <button class="isanvi-btn isanvi-btn-primario isanvi-btn-full" data-cli-pedir="${escHtml(p.id)}" type="button">Agregar (10 unid.)</button>
+        </article>`;
+      }).join("");
+
+      document.getElementById("cli-lista-direcciones").innerHTML = ISANVI_STATE.datos.direcciones
+        .map((d) => `<div class="isanvi-alerta-info"><strong>${escHtml(d.alias)}:</strong> ${escHtml(d.direccion_texto)}</div>`).join("");
+
+      const tablaPeds = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Pedido</th><th>Estado</th><th>Total</th><th>Confirmación Cliente (Etapa 2)</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.pedidos.map((p) => `
+            <tr>
+              <td>${escHtml(p.numero_pedido)}</td><td>${escHtml(p.estado)}</td><td>$${Number(p.total).toFixed(2)}</td>
+              <td>${p.estado === "entregado_por_rutero" ? `<button class="isanvi-btn isanvi-btn-verde" data-ped-cliente="${escHtml(p.id)}" type="button">Confirmar Recibido</button>` : (p.cliente_confirmado ? "✔ Confirmado" : escHtml(p.estado))}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+      document.getElementById("cli-mis-pedidos").innerHTML = tablaPeds;
+      document.getElementById("cli-mis-congeladores").innerHTML = `<p>Congeladores asociados: <strong>${ISANVI_STATE.datos.congeladores.length}</strong></p>`;
+      document.getElementById("cli-mis-facturas").innerHTML = `<p>Facturas / cuentas visibles: <strong>${ISANVI_STATE.datos.cuentasCobrar.length}</strong></p>`;
+
+      document.getElementById("emp-select-sucursal").innerHTML = `<option value="">Todas mis sucursales autorizadas</option>` +
+        ISANVI_STATE.datos.sucursales.map((s) => `<option value="${escHtml(s.id)}">${escHtml(s.nombre)} (${escHtml(s.codigo)})</option>`).join("");
+      const totalEmp = ISANVI_STATE.datos.pedidos.reduce((s, p) => s + Number(p.total || 0), 0);
+      document.getElementById("emp-resumen-corporativo").innerHTML = `
+        <div class="isanvi-kpi-card isanvi-kpi-azul"><div class="isanvi-kpi-ico">🏢</div><div><div class="isanvi-kpi-label">Sucursales Autorizadas</div><div class="isanvi-kpi-valor">${ISANVI_STATE.datos.sucursales.length}</div></div></div>
+        <div class="isanvi-kpi-card isanvi-kpi-verde"><div class="isanvi-kpi-ico">$</div><div><div class="isanvi-kpi-label">Compras Totales</div><div class="isanvi-kpi-valor">$ ${totalEmp.toFixed(2)}</div></div></div>
+      `;
+      document.getElementById("emp-tabla-sucursales").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Código</th><th>Sucursal</th><th>Dirección</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.sucursales.map((s) => `<tr><td>${escHtml(s.codigo)}</td><td>${escHtml(s.nombre)}</td><td>${escHtml(s.direccion)}</td></tr>`).join("")}</tbody>
+        </table>`;
+      document.getElementById("emp-pedidos-facturas-empresa").innerHTML = tablaPeds;
+    }
+
+    function renderizarAuditoriaYNotificaciones() {
+      document.getElementById("noti-contador").textContent = String(ISANVI_STATE.datos.notificaciones.length);
+      document.getElementById("aud-rec-pedido").innerHTML = ISANVI_STATE.datos.pedidos.map((p) => `<option value="${escHtml(p.id)}">${escHtml(p.numero_pedido)}</option>`).join("");
+      document.getElementById("noti-panel-alertas").innerHTML = ISANVI_STATE.datos.notificaciones.map((n) => `<div class="isanvi-alerta-info"><strong>${escHtml(n.titulo)}:</strong> ${escHtml(n.mensaje)}</div>`).join("");
+      document.getElementById("aud-tabla-reclamos").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Tipo</th><th>Motivo</th><th>Estado</th><th>Resolución</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.reclamos.map((r) => `
+            <tr>
+              <td>${escHtml(r.tipo)}</td><td>${escHtml(r.motivo)}</td><td>${escHtml(r.estado)}</td>
+              <td>${ISANVI_STATE.rol === "admin_isanvi" && r.estado === "nuevo" ? `<button class="isanvi-btn isanvi-btn-verde" data-rec-resolver="${escHtml(r.id)}" type="button">Aprobar Reposición</button>` : escHtml(r.resolucion || "-")}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+      document.getElementById("aud-tabla-bitacora").innerHTML = `
+        <table class="isanvi-tabla">
+          <thead><tr><th>Acción</th><th>Tabla</th><th>Origen</th><th>Fecha</th></tr></thead>
+          <tbody>${ISANVI_STATE.datos.auditoria.map((a) => `<tr><td>${escHtml(a.accion)}</td><td>${escHtml(a.tabla_afectada)}</td><td>${escHtml(a.origen)}</td><td>${escHtml(a.created_at)}</td></tr>`).join("")}</tbody>
+        </table>`;
+    }
+
+    function renderizarTodo() {
+      const banner = document.getElementById("isanvi-banner-origen-datos");
+      banner.classList.toggle("isanvi-banner-modo-real", ISANVI_STATE.modoOperacion === "supabase_real");
+      banner.textContent = ISANVI_STATE.modoOperacion === "supabase_real"
+        ? "CONECTADO A SUPABASE POSTGRESQL (DATOS REALES CON AISLAMIENTO RLS)"
+        : "MODO PRUEBA LOCAL EN MEMORIA — VISTA DE DEMOSTRACIÓN (CONECTE SUPABASE PARA PRODUCCIÓN)";
+
+      const nombreUsr = ISANVI_STATE.usuario?.email || "Administrador ISANVI";
+      document.getElementById("isanvi-usuario-nombre").textContent = nombreUsr;
+      document.getElementById("isanvi-usuario-rol-badge").textContent = ISANVI_STATE.rol || "";
+      document.getElementById("isanvi-avatar-inicial").textContent = nombreUsr.slice(0, 2).toUpperCase();
+      document.getElementById("isanvi-pill-organizacion").textContent = ISANVI_STATE.empresaId
+        ? (ISANVI_STATE.datos.empresas[0]?.nombre_comercial || "Corporativo") + " ▾"
+        : "ISANVI ▾";
+
+      renderizarMenuPorRol();
+      renderizarDashboard();
+      renderizarCRM();
+      renderizarCatalogo();
+      renderizarPedidos();
+      renderizarCongeladores();
+      renderizarFinanzas();
+      renderizarDocumentos();
+      renderizarChat();
+      renderizarPortalesClienteYCorporativo();
+      renderizarAuditoriaYNotificaciones();
+    }
+
+    /* ------------------------------------------------------------------------
+       (d) EVENTOS (Listeners, formularios y delegación completa)
+       ------------------------------------------------------------------------ */
+    document.addEventListener("DOMContentLoaded", () => {
+      const savedUrl = localStorage.getItem("isanvi_supa_url") || ISANVI_CONFIG.apiPublica.supabaseUrl;
+      const savedKey = localStorage.getItem("isanvi_supa_key") || ISANVI_CONFIG.apiPublica.supabaseAnonKey;
+      if (savedUrl) document.getElementById("auth-input-supa-url").value = savedUrl;
+      if (savedKey) document.getElementById("auth-input-supa-key").value = savedKey;
+      if (savedUrl && savedKey) ISANVI_STATE.supabase = initSupabaseCliente(savedUrl, savedKey);
+
+      window.addEventListener("online", () => {
+        document.getElementById("isanvi-estado-red").textContent = "En línea";
+        sincronizarColaOffline().then(() => cargarDatosSistema().then(renderizarTodo));
+      });
+      window.addEventListener("offline", () => {
+        document.getElementById("isanvi-estado-red").textContent = "Sin conexión (Modo Offline Rutero)";
+      });
+
+      // Auth Tabs
+      document.getElementById("auth-tab-login").addEventListener("click", () => {
+        document.getElementById("auth-form-login").classList.remove("isanvi-oculto");
+        document.getElementById("auth-form-registro").classList.add("isanvi-oculto");
+        document.getElementById("auth-form-recuperar").classList.add("isanvi-oculto");
+      });
+      document.getElementById("auth-tab-registro").addEventListener("click", () => {
+        document.getElementById("auth-form-login").classList.add("isanvi-oculto");
+        document.getElementById("auth-form-registro").classList.remove("isanvi-oculto");
+        document.getElementById("auth-form-recuperar").classList.add("isanvi-oculto");
+      });
+      document.getElementById("auth-tab-recuperar").addEventListener("click", () => {
+        document.getElementById("auth-form-login").classList.add("isanvi-oculto");
+        document.getElementById("auth-form-registro").classList.add("isanvi-oculto");
+        document.getElementById("auth-form-recuperar").classList.remove("isanvi-oculto");
+      });
+
+      document.getElementById("auth-btn-guardar-conexion").addEventListener("click", () => {
+        const u = document.getElementById("auth-input-supa-url").value.trim();
+        const k = document.getElementById("auth-input-supa-key").value.trim();
+        localStorage.setItem("isanvi_supa_url", u);
+        localStorage.setItem("isanvi_supa_key", k);
+        ISANVI_STATE.supabase = initSupabaseCliente(u, k);
+        const msg = document.getElementById("auth-mensajes-estado");
+        msg.textContent = ISANVI_STATE.supabase ? "Supabase conectado. Inicie sesión." : "Verifique URL y Anon Key.";
+        msg.classList.remove("isanvi-oculto");
+      });
+
+      document.getElementById("auth-form-login").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!ISANVI_STATE.supabase) return alert("Supabase no está conectado. Use el Modo Prueba Local en Memoria.");
+        const { data, error } = await ISANVI_STATE.supabase.auth.signInWithPassword({
+          email: document.getElementById("auth-login-email").value,
+          password: document.getElementById("auth-login-password").value
+        });
+        if (error) return alert("Error de acceso: " + error.message);
+        const { data: factors } = await ISANVI_STATE.supabase.auth.mfa.listFactors();
+        const totp = factors?.totp?.[0];
+        if (totp && totp.status === "verified") {
+          ISANVI_STATE.mfaFactorId = totp.id;
+          document.getElementById("auth-mfa-zona").classList.remove("isanvi-oculto");
+          return;
+        }
+        await completarIngresoSupabase(data.user);
+      });
+
+      document.getElementById("auth-btn-verificar-mfa").addEventListener("click", async () => {
+        const code = document.getElementById("auth-input-codigo-mfa").value.trim();
+        const { data: chal, error: cErr } = await ISANVI_STATE.supabase.auth.mfa.challenge({ factorId: ISANVI_STATE.mfaFactorId });
+        if (cErr) return alert(cErr.message);
+        const { error: vErr } = await ISANVI_STATE.supabase.auth.mfa.verify({ factorId: ISANVI_STATE.mfaFactorId, challengeId: chal.id, code });
+        if (vErr) return alert("Código 2FA inválido: " + vErr.message);
+        const { data: u } = await ISANVI_STATE.supabase.auth.getUser();
+        await completarIngresoSupabase(u.user);
+      });
+
+      async function completarIngresoSupabase(user) {
+        const { data: perfil } = await ISANVI_STATE.supabase.from("perfiles_usuarios").select("*, roles(codigo)").eq("id", user.id).single();
+        ISANVI_STATE.modoOperacion = "supabase_real";
+        ISANVI_STATE.usuario = user;
+        ISANVI_STATE.rol = perfil?.roles?.codigo || "cliente";
+        ISANVI_STATE.empresaId = perfil?.empresa_id || null;
+        ISANVI_STATE.sucursalId = perfil?.sucursal_id || null;
+        ISANVI_STATE.clienteId = perfil?.cliente_id || null;
+        document.getElementById("auth-modulo-contenedor").classList.add("isanvi-oculto");
+        document.getElementById("isanvi-contenedor-autenticado").classList.remove("isanvi-oculto");
+        await cargarDatosSistema();
+        const modInicial = ISANVI_STATE.rol === "rutero" ? "rut" : (ISANVI_STATE.rol === "cliente" ? "cli" : (ISANVI_STATE.rol.includes("empresa") || ISANVI_STATE.rol.includes("sucursal") ? "emp" : "dash"));
+        renderizarTodo();
+        mostrarModulo(modInicial);
+      }
+
+      document.getElementById("auth-form-registro").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!ISANVI_STATE.supabase) return alert("Requiere conexión Supabase real para registro.");
+        const email = document.getElementById("auth-reg-email").value;
+        const { data, error } = await ISANVI_STATE.supabase.auth.signUp({ email, password: document.getElementById("auth-reg-password").value });
+        if (error) return alert(error.message);
+        if (data.user) {
+          await ISANVI_STATE.supabase.from("solicitudes_vinculacion").insert({
+            auth_user_id: data.user.id, email_solicitante: email,
+            telefono_solicitante: document.getElementById("auth-reg-telefono").value,
+            ruc_declarado: document.getElementById("auth-reg-ruc").value,
+            motivo: "Registro web: " + document.getElementById("auth-reg-nombre").value
+          });
+          alert("Cuenta creada. Solicitud enviada a revisión CRM.");
+        }
+      });
+
+      document.getElementById("auth-form-recuperar").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!ISANVI_STATE.supabase) return alert("Requiere conexión Supabase.");
+        const { error } = await ISANVI_STATE.supabase.auth.resetPasswordForEmail(document.getElementById("auth-rec-email").value);
+        alert(error ? error.message : "Enlace de recuperación enviado.");
+      });
+
+      document.getElementById("auth-btn-entrar-prueba").addEventListener("click", async () => {
+        const sel = document.getElementById("auth-select-rol-prueba").value;
+        ISANVI_STATE.modoOperacion = "prueba_local";
+        ISANVI_STATE.usuario = { id: "demo-user", email: sel + "@isanvi.local" };
+        if (sel === "empresa_admin_fernandez") { ISANVI_STATE.rol = "empresa_admin"; ISANVI_STATE.empresaId = "emp-fer"; }
+        else if (sel === "sucursal_fernandez_norte") { ISANVI_STATE.rol = "sucursal_user"; ISANVI_STATE.empresaId = "emp-fer"; ISANVI_STATE.sucursalId = "suc-f1"; }
+        else if (sel === "empresa_admin_cruzazul") { ISANVI_STATE.rol = "empresa_admin"; ISANVI_STATE.empresaId = "emp-cruz"; }
+        else {
+          ISANVI_STATE.rol = sel;
+          ISANVI_STATE.empresaId = null; ISANVI_STATE.sucursalId = null;
+          ISANVI_STATE.clienteId = sel === "cliente" ? "cli-part" : null;
+          ISANVI_STATE.ruteroId = sel === "rutero" ? "rut-demo-1" : null;
+        }
+        document.getElementById("auth-modulo-contenedor").classList.add("isanvi-oculto");
+        document.getElementById("isanvi-contenedor-autenticado").classList.remove("isanvi-oculto");
+        await cargarDatosSistema();
+        const modInicial = ISANVI_STATE.rol === "rutero" ? "rut" : (ISANVI_STATE.rol === "cliente" ? "cli" : (ISANVI_STATE.rol === "empresa_admin" || ISANVI_STATE.rol === "sucursal_user" ? "emp" : "dash"));
+        renderizarTodo();
+        mostrarModulo(modInicial);
+      });
+
+      document.getElementById("auth-btn-cerrar-sesion").addEventListener("click", async () => {
+        if (ISANVI_STATE.supabase) await ISANVI_STATE.supabase.auth.signOut();
+        location.reload();
+      });
+
+      // Navegación
+      document.getElementById("isanvi-menu-principal").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-nav-mod]");
+        if (btn) mostrarModulo(btn.dataset.navMod);
+      });
+      document.getElementById("dash-btn-ver-catalogo-estrella").addEventListener("click", () => mostrarModulo("cat"));
+      document.getElementById("noti-btn-campana").addEventListener("click", () => mostrarModulo("aud"));
+
+      // Accesos principales de la portada: reutilizan mostrarModulo y el menú por rol
+      const ACCESOS_PRINCIPALES = {
+        fin: ["fin"],
+        logistica: ["rut", "cong", "ped"],
+        crm: ["crm", "emp", "cli"],
+        ia: ["cht"],
+        seguridad: ["aud"]
+      };
+      const NOMBRES_ACCESO = {
+        fin: "Ventas y Finanzas",
+        logistica: "Logística Inteligente",
+        crm: "CRM Corporativo",
+        ia: "IA Asistente",
+        seguridad: "Seguridad Total"
+      };
+
+      function moduloParaAcceso(acceso) {
+        const preferidos = ACCESOS_PRINCIPALES[acceso] || [];
+        const disponibles = Array.from(
+          document.querySelectorAll("#isanvi-menu-principal [data-nav-mod]")
+        ).map((b) => b.dataset.navMod);
+        return preferidos.find((m) => disponibles.includes(m)) || null;
+      }
+
+      function abrirAccesoPrincipal(acceso) {
+        const nombre = NOMBRES_ACCESO[acceso] || "Módulo";
+        const autenticado = !document.getElementById("isanvi-contenedor-autenticado").classList.contains("isanvi-oculto");
+        if (!autenticado) {
+          const zona = document.getElementById("auth-mensajes-estado");
+          if (zona) {
+            zona.textContent = `Inicia sesión o usa el Modo Prueba para abrir ${nombre}.`;
+            zona.classList.remove("isanvi-oculto");
+          }
+          const email = document.getElementById("auth-login-email");
+          if (email) email.focus();
+          return;
+        }
+        const mod = moduloParaAcceso(acceso);
+        if (!mod) {
+          alert(`${nombre}: este módulo no está disponible para el rol ${ISANVI_STATE.rol}.`);
+          return;
+        }
+        mostrarModulo(mod);
+      }
+
+      document.querySelectorAll("[data-acceso]").forEach((el) => {
+        el.addEventListener("click", () => abrirAccesoPrincipal(el.dataset.acceso));
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            abrirAccesoPrincipal(el.dataset.acceso);
+          }
+        });
+      });
+      document.getElementById("dash-btn-aplicar-filtros").addEventListener("click", renderizarDashboard);
+      document.getElementById("dash-select-periodo-chart").addEventListener("change", renderizarDashboard);
+      document.getElementById("dash-btn-generar-analisis-ia").addEventListener("click", async () => {
+        const r = await consultarAsistenteIA("Analiza ventas, MaracuMango, stock bajo y cuentas por cobrar.");
+        document.getElementById("dash-analisis-ia-zona").textContent = r.reply || r.error;
+      });
+
+      // CRM
+      document.getElementById("crm-btn-toggle-form").addEventListener("click", () => document.getElementById("crm-form-cliente").classList.toggle("isanvi-oculto"));
+      document.getElementById("crm-input-buscar").addEventListener("input", renderizarCRM);
+      document.getElementById("crm-filtro-clasificacion").addEventListener("change", renderizarCRM);
+      document.getElementById("crm-form-cliente").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await crearClienteCRM({
+          nombre: document.getElementById("crm-cli-nombre").value,
+          tipo: document.getElementById("crm-cli-tipo").value,
+          empresaId: document.getElementById("crm-cli-empresa").value || null,
+          ruc: document.getElementById("crm-cli-ruc").value,
+          whatsapp: document.getElementById("crm-cli-whatsapp").value,
+          email: document.getElementById("crm-cli-email").value,
+          direccion: document.getElementById("crm-cli-direccion").value
+        });
+        e.target.reset(); e.target.classList.add("isanvi-oculto"); renderizarTodo();
+      });
+
+      ["resumen", "pedidos", "facturas", "sucursales"].forEach((t) => {
+        document.getElementById("crm-tab-" + t).addEventListener("click", () => {
+          ISANVI_STATE.crmTabActiva = t;
+          document.querySelectorAll(".isanvi-tab-linea-btn").forEach((b) => b.classList.remove("isanvi-tab-linea-activo"));
+          document.getElementById("crm-tab-" + t).classList.add("isanvi-tab-linea-activo");
+          renderizarCRM();
+        });
+      });
+
+      document.getElementById("crm-btn-detectar-duplicados").addEventListener("click", () => {
+        const vistos = new Map();
+        const pares = [];
+        ISANVI_STATE.datos.clientes.forEach((c) => {
+          const clave = (c.whatsapp || c.ruc_ci || "").trim();
+          if (clave && vistos.has(clave)) pares.push({ origen: c, destino: vistos.get(clave) });
+          else if (clave) vistos.set(clave, c);
+        });
+        const box = document.getElementById("crm-panel-duplicados");
+        box.innerHTML = pares.length
+          ? pares.map((p) => `Posible duplicado: <strong>${escHtml(p.origen.nombre_razon_social)}</strong> y <strong>${escHtml(p.destino.nombre_razon_social)}</strong> <button class="isanvi-btn isanvi-btn-primario" data-crm-fusionar="${escHtml(p.origen.id)}:${escHtml(p.destino.id)}" type="button">Fusionar</button>`).join("<br>")
+          : "Sin duplicados detectados.";
+        box.classList.remove("isanvi-oculto");
+      });
+
+      document.getElementById("crm-btn-revisar-vinculaciones").addEventListener("click", () => {
+        const box = document.getElementById("crm-panel-vinculaciones");
+        box.classList.toggle("isanvi-oculto");
+        box.innerHTML = ISANVI_STATE.datos.vinculaciones.length
+          ? ISANVI_STATE.datos.vinculaciones.map((v) => `<div>${escHtml(v.email_solicitante)} | RUC: ${escHtml(v.ruc_declarado || "-")}</div>`).join("")
+          : "No hay solicitudes pendientes de vinculación.";
+      });
+
+      // Catálogo e Inventario
+      document.getElementById("cat-input-buscar").addEventListener("input", renderizarCatalogo);
+      document.getElementById("cat-btn-nuevo-producto").addEventListener("click", () => document.getElementById("cat-form-producto-wrap").classList.toggle("isanvi-oculto"));
+      document.getElementById("cat-btn-registrar-movimiento").addEventListener("click", () => document.getElementById("cat-form-movimiento-wrap").classList.toggle("isanvi-oculto"));
+      document.getElementById("cat-btn-precios-especiales").addEventListener("click", () => document.getElementById("cat-form-precios-wrap").classList.toggle("isanvi-oculto"));
+
+      document.getElementById("cat-form-producto").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const file = document.getElementById("cat-prod-foto").files[0];
+        let imgUrl = null;
+        if (file && ISANVI_STATE.modoOperacion === "supabase_real") {
+          const path = `${Date.now()}-${file.name}`;
+          await ISANVI_STATE.supabase.storage.from(ISANVI_CONFIG.apiPublica.storageBucketCatalogo).upload(path, file);
+          imgUrl = ISANVI_STATE.supabase.storage.from(ISANVI_CONFIG.apiPublica.storageBucketCatalogo).getPublicUrl(path).data.publicUrl;
+        } else if (file) {
+          imgUrl = URL.createObjectURL(file);
+        }
+        const nuevo = {
+          sku: document.getElementById("cat-prod-sku").value, nombre: document.getElementById("cat-prod-nombre").value,
+          precio_base: Number(document.getElementById("cat-prod-precio").value), costo_promedio: Number(document.getElementById("cat-prod-costo").value),
+          stock_minimo: Number(document.getElementById("cat-prod-minimo").value), stock_actual: 0, imagen_url: imgUrl
+        };
+        if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("productos").insert(nuevo);
+        else DEMO_SEED.productos.push({ id: "prod-" + Date.now(), ...nuevo, es_estrella: false, tema: "chicle", activo: true });
+        await cargarDatosSistema(); e.target.reset(); renderizarTodo();
+      });
+
+      document.getElementById("cat-form-movimiento").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await aplicarMovimientoInventario({
+          productoId: document.getElementById("cat-mov-producto").value,
+          tipo: document.getElementById("cat-mov-tipo").value,
+          cantidad: Number(document.getElementById("cat-mov-cantidad").value),
+          motivo: document.getElementById("cat-mov-motivo").value
+        });
+        e.target.reset(); renderizarTodo();
+      });
+
+      document.getElementById("cat-form-precio-especial").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pe = {
+          producto_id: document.getElementById("cat-pe-producto").value,
+          empresa_id: document.getElementById("cat-pe-empresa").value,
+          precio_especial: Number(document.getElementById("cat-pe-precio").value)
+        };
+        if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("precios_especiales").insert(pe);
+        else DEMO_SEED.preciosEspeciales.push({ id: "pe-" + Date.now(), ...pe });
+        await cargarDatosSistema(); e.target.reset(); alert("Tarifa especial guardada.");
+      });
+
+      // Pedidos
+      document.getElementById("ped-filtro-estado").addEventListener("change", renderizarPedidos);
+      document.getElementById("ped-btn-nuevo-pedido").addEventListener("click", () => document.getElementById("ped-form-crear").classList.toggle("isanvi-oculto"));
+      document.getElementById("ped-form-crear").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await crearPedidoReal({
+          clienteId: document.getElementById("ped-select-cliente").value,
+          productoId: document.getElementById("ped-select-producto").value,
+          cantidad: Number(document.getElementById("ped-input-cantidad").value),
+          metodoPago: document.getElementById("ped-select-metodo-pago").value,
+          direccion: document.getElementById("ped-input-direccion").value
+        });
+        e.target.reset(); renderizarTodo();
+      });
+
+      // Rutero GPS / OSRM / Offline
+      document.getElementById("rut-btn-iniciar-jornada").addEventListener("click", () => {
+        if (!navigator.geolocation) return alert("Sin soporte GPS en este navegador.");
+        ISANVI_STATE.watchGpsId = navigator.geolocation.watchPosition((pos) => {
+          ISANVI_STATE.ubicacionRuteroActual = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          renderizarMapaLeaflet();
+        });
+        document.getElementById("rut-btn-iniciar-jornada").classList.add("isanvi-oculto");
+        document.getElementById("rut-btn-finalizar-jornada").classList.remove("isanvi-oculto");
+      });
+      document.getElementById("rut-btn-finalizar-jornada").addEventListener("click", () => {
+        if (ISANVI_STATE.watchGpsId !== null) navigator.geolocation.clearWatch(ISANVI_STATE.watchGpsId);
+        ISANVI_STATE.watchGpsId = null;
+        document.getElementById("rut-btn-iniciar-jornada").classList.remove("isanvi-oculto");
+        document.getElementById("rut-btn-finalizar-jornada").classList.add("isanvi-oculto");
+      });
+      document.getElementById("rut-btn-optimizar-ruta").addEventListener("click", async () => {
+        try {
+          const res = await optimizarRutaOSRM();
+          if (res.geometry && ISANVI_STATE.mapaLeaflet) {
+            L.geoJSON(res.geometry, { color: "#1565C0", weight: 4 }).addTo(ISANVI_STATE.capaMarcadores);
+          }
+          document.getElementById("rut-resumen-osrm").textContent = res.mensaje || `Ruta optimizada OSRM: ${res.distanciaKm} km · ETA vial estimado: ${res.duracionMin} min (sin tráfico en vivo).`;
+        } catch (err) {
+          alert("Error OSRM: " + err.message);
+        }
+      });
+      document.getElementById("rut-btn-sincronizar-offline").addEventListener("click", async () => {
+        const n = await sincronizarColaOffline();
+        await cargarDatosSistema(); renderizarTodo();
+        alert(`Entregas offline sincronizadas: ${n}`);
+      });
+
+      // Congeladores, Finanzas, Documentos, Chat, Portales, Reclamos
+      document.getElementById("cong-form-nuevo").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const eq = {
+          codigo_equipo: document.getElementById("cong-input-codigo").value,
+          numero_serie: document.getElementById("cong-input-serie").value,
+          cliente_id: document.getElementById("cong-select-cliente").value || null,
+          estado: document.getElementById("cong-select-estado").value
+        };
+        if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("congeladores").insert(eq);
+        else DEMO_SEED.congeladores.unshift({ id: "cong-" + Date.now(), ...eq });
+        await cargarDatosSistema(); e.target.reset(); renderizarTodo();
+      });
+      document.getElementById("cong-form-mantenimiento").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const mant = {
+          congelador_id: document.getElementById("cong-mant-equipo").value,
+          tipo_servicio: "Mantenimiento", detalle: document.getElementById("cong-mant-detalle").value,
+          costo: Number(document.getElementById("cong-mant-costo").value)
+        };
+        if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("congelador_mantenimientos").insert(mant);
+        else DEMO_SEED.mantenimientos.unshift({ id: "mant-" + Date.now(), ...mant });
+        e.target.reset(); alert("Mantenimiento registrado.");
+      });
+
+      document.getElementById("fin-form-pago").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await registrarPagoCuenta(
+          document.getElementById("fin-select-cxc").value,
+          Number(document.getElementById("fin-pago-monto").value),
+          document.getElementById("fin-pago-metodo").value,
+          document.getElementById("fin-pago-ref").value
+        );
+        e.target.reset(); renderizarTodo();
+      });
+      document.getElementById("fin-form-gasto").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const g = {
+          categoria: document.getElementById("fin-gasto-cat").value,
+          monto: Number(document.getElementById("fin-gasto-monto").value),
+          descripcion: document.getElementById("fin-gasto-desc").value,
+          fecha: new Date().toISOString().slice(0, 10), estado: "pendiente_aprobacion"
+        };
+        if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("gastos").insert(g);
+        else DEMO_SEED.gastos.unshift({ id: "gas-" + Date.now(), ...g });
+        await cargarDatosSistema(); e.target.reset(); renderizarTodo();
+      });
+      document.getElementById("fin-btn-exportar-excel").addEventListener("click", exportarExcelPedidos);
+      document.getElementById("fin-btn-exportar-pdf").addEventListener("click", exportarPdfFinanzas);
+
+      document.getElementById("doc-btn-procesar-ocr").addEventListener("click", async () => {
+        const file = document.getElementById("doc-input-archivo").files[0];
+        if (!file) return alert("Seleccione un archivo.");
+        const hash = await calcularHashSha256(file);
+        const dup = ISANVI_STATE.datos.documentos.some((d) => d.hash_sha256 === hash);
+        if (file.type.startsWith("image/") && window.Tesseract) {
+          await Tesseract.recognize(file, "spa");
+        }
+        const docObj = {
+          id: "doc-" + Date.now(), nombre_archivo: file.name, tipo: document.getElementById("doc-select-tipo").value,
+          hash_sha256: hash, ocr_estado: "en_revision", posible_duplicado: dup
+        };
+        if (ISANVI_STATE.modoOperacion === "supabase_real") {
+          const path = `${Date.now()}-${file.name}`;
+          await ISANVI_STATE.supabase.storage.from(ISANVI_CONFIG.apiPublica.storageBucketDocumentos).upload(path, file);
+          const { data } = await ISANVI_STATE.supabase.from("documentos").insert({
+            tipo: docObj.tipo, archivo_url: path, nombre_archivo: file.name, hash_sha256: hash, ocr_estado: "en_revision", posible_duplicado: dup
+          }).select().single();
+          docObj.id = data.id;
+        } else {
+          DEMO_SEED.documentos.unshift(docObj);
+        }
+        await cargarDatosSistema(); renderizarTodo();
+        document.getElementById("doc-rev-id").value = docObj.id;
+        document.getElementById("doc-form-revision").classList.remove("isanvi-oculto");
+      });
+
+      document.getElementById("doc-form-revision").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const docId = document.getElementById("doc-rev-id").value;
+        const total = Number(document.getElementById("doc-rev-total").value);
+        const prov = document.getElementById("doc-rev-proveedor").value;
+        if (ISANVI_STATE.modoOperacion === "supabase_real") {
+          await ISANVI_STATE.supabase.from("documentos").update({ ocr_estado: "aprobado", aprobado_at: new Date().toISOString() }).eq("id", docId);
+          await ISANVI_STATE.supabase.from("gastos").insert({ categoria: "insumos", monto: total, descripcion: `Factura aprobada: ${prov}`, estado: "aprobado" });
+        } else {
+          const d = DEMO_SEED.documentos.find((x) => x.id === docId);
+          if (d) d.ocr_estado = "aprobado";
+          DEMO_SEED.gastos.unshift({ id: "gas-" + Date.now(), categoria: "insumos", monto: total, descripcion: `Factura aprobada: ${prov}`, fecha: new Date().toISOString().slice(0, 10), estado: "aprobado" });
+        }
+        document.getElementById("doc-form-revision").classList.add("isanvi-oculto");
+        await cargarDatosSistema(); renderizarTodo();
+      });
+
+      document.getElementById("doc-btn-rechazar-doc").addEventListener("click", async () => {
+        const docId = document.getElementById("doc-rev-id").value;
+        if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("documentos").update({ ocr_estado: "rechazado" }).eq("id", docId);
+        else { const d = DEMO_SEED.documentos.find((x) => x.id === docId); if (d) d.ocr_estado = "rechazado"; }
+        document.getElementById("doc-form-revision").classList.add("isanvi-oculto");
+        await cargarDatosSistema(); renderizarTodo();
+      });
+
+      document.getElementById("cht-form-enviar").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const txt = document.getElementById("cht-input-mensaje").value;
+        ISANVI_STATE.chatHistorial.push({ rol: "user", texto: txt });
+        document.getElementById("cht-input-mensaje").value = "";
+        renderizarChat();
+        const resp = await consultarAsistenteIA(txt);
+        ISANVI_STATE.chatHistorial.push({ rol: "ia", texto: resp.reply || resp.error });
+        renderizarChat();
+      });
+
+      document.getElementById("cli-form-direccion").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const dir = { cliente_id: ISANVI_STATE.clienteId, alias: document.getElementById("cli-dir-alias").value, direccion_texto: document.getElementById("cli-dir-texto").value };
+        if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("direcciones").insert(dir);
+        else DEMO_SEED.direcciones.push({ id: "dir-" + Date.now(), ...dir });
+        await cargarDatosSistema(); e.target.reset(); renderizarTodo();
+      });
+
+      document.getElementById("emp-form-sucursal").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const suc = {
+          empresa_id: ISANVI_STATE.empresaId, codigo: document.getElementById("emp-suc-codigo").value,
+          nombre: document.getElementById("emp-suc-nombre").value, direccion: document.getElementById("emp-suc-dir").value
+        };
+        if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("sucursales").insert(suc);
+        else DEMO_SEED.sucursales.push({ id: "suc-" + Date.now(), ...suc });
+        await cargarDatosSistema(); e.target.reset(); renderizarTodo();
+      });
+
+      document.getElementById("emp-btn-nuevo-pedido-sucursal").addEventListener("click", () => {
+        mostrarModulo("ped");
+        document.getElementById("ped-form-crear").classList.remove("isanvi-oculto");
+      });
+
+      document.getElementById("aud-form-reclamo").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const rec = {
+          pedido_id: document.getElementById("aud-rec-pedido").value,
+          tipo: document.getElementById("aud-rec-tipo").value,
+          motivo: document.getElementById("aud-rec-motivo").value, estado: "nuevo"
+        };
+        if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("reclamos_devoluciones").insert({ ...rec, cliente_id: ISANVI_STATE.clienteId });
+        else DEMO_SEED.reclamos.unshift({ id: "rec-" + Date.now(), ...rec });
+        await cargarDatosSistema(); e.target.reset(); renderizarTodo();
+      });
+
+      // Delegación global
+      document.body.addEventListener("click", async (e) => {
+        const t = e.target;
+        const crmVer = t.closest("[data-crm-ver]");
+        if (crmVer) { ISANVI_STATE.crmClienteSeleccionadoId = crmVer.dataset.crmVer; renderizarCRM(); }
+        const crmFus = t.closest("[data-crm-fusionar]");
+        if (crmFus) { const [ori, des] = crmFus.dataset.crmFusionar.split(":"); await fusionarDuplicados(ori, des); renderizarTodo(); }
+        const catAgr = t.closest("[data-cat-agregar]");
+        if (catAgr) {
+          mostrarModulo("ped");
+          document.getElementById("ped-form-crear").classList.remove("isanvi-oculto");
+          document.getElementById("ped-select-producto").value = catAgr.dataset.catAgregar;
+        }
+        const pedEst = t.closest("[data-ped-estado]");
+        if (pedEst) { const [id, est] = pedEst.dataset.pedEstado.split(":"); await cambiarEstadoPedido(id, est); renderizarTodo(); }
+        const bRut = t.closest("[data-ped-rutero], [data-rut-entregar]");
+        if (bRut) {
+          const res = await confirmarEntregaEtapa(bRut.dataset.pedRutero || bRut.dataset.rutEntregar, "rutero", false);
+          if (res.offline) alert("Sin internet: entrega guardada en cola segura IndexedDB.");
+          renderizarTodo();
+        }
+        const bFall = t.closest("[data-rut-fallida]");
+        if (bFall) { await confirmarEntregaEtapa(bFall.dataset.rutFallida, "rutero", true, "Entrega fallida"); renderizarTodo(); }
+        const bCli = t.closest("[data-ped-cliente]");
+        if (bCli) { await confirmarEntregaEtapa(bCli.dataset.pedCliente, "cliente"); renderizarTodo(); }
+        const bSubir = t.closest("[data-rut-subir]");
+        if (bSubir) {
+          const idx = Number(bSubir.dataset.rutSubir);
+          if (idx > 0) { const arr = ISANVI_STATE.datos.pedidos; [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]; renderizarMapaLeaflet(); }
+        }
+        const bBajar = t.closest("[data-rut-bajar]");
+        if (bBajar) {
+          const idx = Number(bBajar.dataset.rutBajar);
+          const arr = ISANVI_STATE.datos.pedidos;
+          if (idx < arr.length - 1) { [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]]; renderizarMapaLeaflet(); }
+        }
+        const bCliPed = t.closest("[data-cli-pedir]");
+        if (bCliPed) {
+          await crearPedidoReal({
+            clienteId: ISANVI_STATE.clienteId || ISANVI_STATE.datos.clientes[0]?.id,
+            productoId: bCliPed.dataset.cliPedir, cantidad: 10, metodoPago: "efectivo",
+            direccion: ISANVI_STATE.datos.direcciones[0]?.direccion_texto || "Dirección Principal"
+          });
+          renderizarTodo(); alert("Pedido rápido de 10 unidades registrado.");
+        }
+        const bGasApr = t.closest("[data-gasto-aprobar]");
+        if (bGasApr) {
+          const id = bGasApr.dataset.gastoAprobar;
+          if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("gastos").update({ estado: "aprobado" }).eq("id", id);
+          else { const g = DEMO_SEED.gastos.find((x) => x.id === id); if (g) g.estado = "aprobado"; }
+          await cargarDatosSistema(); renderizarTodo();
+        }
+        const bDocRev = t.closest("[data-doc-revisar]");
+        if (bDocRev) {
+          document.getElementById("doc-rev-id").value = bDocRev.dataset.docRevisar;
+          document.getElementById("doc-form-revision").classList.remove("isanvi-oculto");
+        }
+        const bRecRes = t.closest("[data-rec-resolver]");
+        if (bRecRes) {
+          const id = bRecRes.dataset.recResolver;
+          if (ISANVI_STATE.modoOperacion === "supabase_real") await ISANVI_STATE.supabase.from("reclamos_devoluciones").update({ estado: "resuelto", resolucion: "reposicion" }).eq("id", id);
+          else { const r = DEMO_SEED.reclamos.find((x) => x.id === id); if (r) { r.estado = "resuelto"; r.resolucion = "reposicion"; } }
+          await cargarDatosSistema(); renderizarTodo();
+        }
+      });
+    });
+  </script>
+<script>
+  // Initialize Supabase - Replace with your Project URL and Anonymous Key
+  const supabaseUrl = "https://rxmgamgfwbwbqcmnvnff.supabase.co";
+  const supabaseAnonKey = "sb_publishable_Llkcpj1UR6uRdsB8kMaZ-w_7ZVzAzce";
+  const supabase = supabase.createClient(supabaseUrl, supabaseAnonKey);
+  document.addEventListener("DOMContentLoaded", async function() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      console.log("User logged in:", session.user.email);
+      ISANVI_STATE.usuario = session.user;
+      ISANVI_STATE.modoOperacion = "supabase_real";
+      // Obtener rol del perfil
+      const { data: perfil } = await supabase.from("perfiles_usuarios").select("rol_id").eq("id", session.user.id).single();
+      if (perfil) {
+        const { data: rol } = await supabase.from("roles").select("codigo").eq("id", perfil.rol_id).single();
+        ISANVI_STATE.rol = rol?.codigo || null;
+      }
+    } else {
+      console.log("No user logged in");
+    }
+
+    // Listener para cambios de autenticación
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session) {
+        ISANVI_STATE.usuario = session.user;
+        ISANVI_STATE.modoOperacion = "supabase_real";
+        const { data: perfil } = await supabase.from("perfiles_usuarios").select("rol_id").eq("id", session.user.id).single();
+        if (perfil) {
+          const { data: rol } = await supabase.from("roles").select("codigo").eq("id", perfil.rol_id).single();
+          ISANVI_STATE.rol = rol?.codigo || null;
+        }
+      } else {
+        ISANVI_STATE.usuario = null;
+        ISANVI_STATE.rol = null;
+        ISANVI_STATE.modoOperacion = "sin_conexion_configurada";
+      }
+      renderizarTodo();
+    });
+  });
+<!-- Fim da inicialização do Supabase --></body>
+</html>
